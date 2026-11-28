@@ -314,10 +314,10 @@ const styles = StyleSheet.create({
   },
   levelLabel: {
     color: "rgba(255, 255, 255, 0.85)",
-    fontSize: 12,
-    lineHeight: 15,
-    fontWeight: "700",
-    letterSpacing: 1.2,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "800",
+    letterSpacing: 0.4,
     textAlign: "center",
   },
   levelNumber: {
