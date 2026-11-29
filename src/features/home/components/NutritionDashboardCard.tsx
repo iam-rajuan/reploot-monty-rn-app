@@ -2,7 +2,7 @@ import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { ChevronRight, Utensils } from "lucide-react-native";
+import { ArrowRight, Utensils } from "lucide-react-native";
 import React, { useState } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Stop } from "react-native-svg";
@@ -64,12 +64,15 @@ const SURFACE_WASH = [
   "rgba(255,255,255,0.02)",
 ] as const;
 
+const BUTTON_GRADIENT = ["#38BDF8", "#0EA5E9", "#0284C7"] as const;
+const SHEEN = ["rgba(255,255,255,0.22)", "rgba(255,255,255,0)"] as const;
+
 const percentOf = (value: number, target: number) =>
   target > 0 ? Math.min(100, Math.round((value / target) * 100)) : 0;
 
 export const NutritionDashboardCard = () => {
   const router = useRouter();
-  const [linkPressed, setLinkPressed] = useState(false);
+  const [buttonPressed, setButtonPressed] = useState(false);
   const caloriePercent = percentOf(CALORIES.consumed, CALORIES.target);
 
   const handleViewNutrition = () => {
@@ -99,21 +102,6 @@ export const NutritionDashboardCard = () => {
             TODAY'S NUTRITION
           </Text>
         </View>
-
-        {/* Visuals sit on an inner View: Pressable style functions are
-            dropped on native in this app (NativeWind interop). */}
-        <Pressable
-          onPress={handleViewNutrition}
-          onPressIn={() => setLinkPressed(true)}
-          onPressOut={() => setLinkPressed(false)}
-          accessibilityRole="button"
-          accessibilityLabel="View nutrition details"
-          hitSlop={6}
-        >
-          <View style={[styles.linkChip, linkPressed && styles.linkChipPressed]}>
-            <ChevronRight size={17} color="#7DD3FC" strokeWidth={2.6} />
-          </View>
-        </Pressable>
       </View>
 
       {/* Calorie ring */}
@@ -193,6 +181,38 @@ export const NutritionDashboardCard = () => {
           );
         })}
       </View>
+
+      {/* View nutrition button (same design as Today's Challenge start
+          button). Visuals sit on an inner View: Pressable style functions
+          are dropped on native in this app (NativeWind interop). */}
+      <Pressable
+        onPress={handleViewNutrition}
+        onPressIn={() => setButtonPressed(true)}
+        onPressOut={() => setButtonPressed(false)}
+        accessibilityRole="button"
+        accessibilityLabel="View nutrition details"
+      >
+        <View style={[styles.actionButton, buttonPressed && styles.buttonPressed]}>
+          <LinearGradient
+            colors={BUTTON_GRADIENT}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.buttonGradient}
+          >
+            <LinearGradient
+              pointerEvents="none"
+              colors={SHEEN}
+              start={{ x: 0.5, y: 0 }}
+              end={{ x: 0.5, y: 1 }}
+              style={styles.buttonSheen}
+            />
+            <Text style={styles.buttonText}>VIEW NUTRITION</Text>
+            <View style={styles.buttonTrail}>
+              <ArrowRight size={14} color="#FFFFFF" strokeWidth={2.6} />
+            </View>
+          </LinearGradient>
+        </View>
+      </Pressable>
     </View>
   );
 };
@@ -237,20 +257,6 @@ const styles = StyleSheet.create({
     ...typography.sectionTitle,
     color: "#E5EEF8",
     flexShrink: 1,
-  },
-  linkChip: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(56,189,248,0.10)",
-    borderWidth: 1,
-    borderColor: "rgba(56,189,248,0.3)",
-  },
-  linkChipPressed: {
-    backgroundColor: "rgba(56,189,248,0.2)",
-    transform: [{ scale: 0.97 }],
   },
 
   ringPanel: {
@@ -371,5 +377,56 @@ const styles = StyleSheet.create({
   fill: {
     height: "100%",
     borderRadius: 3,
+  },
+
+  actionButton: {
+    width: "100%",
+    borderRadius: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#0EA5E9",
+        shadowOpacity: 0.35,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 6 },
+      },
+      android: {},
+      default: { boxShadow: "0px 8px 20px rgba(14,165,233,0.30)" },
+    }),
+  },
+  buttonGradient: {
+    height: 52,
+    borderRadius: 16,
+    overflow: "hidden",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingHorizontal: 18,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.18)",
+  },
+  buttonSheen: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: "55%",
+  },
+  buttonText: {
+    ...typography.button,
+    color: "#FFFFFF",
+    letterSpacing: 1,
+  },
+  buttonTrail: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.2)",
+  },
+  buttonPressed: {
+    opacity: 0.92,
+    transform: [{ scale: 0.97 }],
   },
 });
