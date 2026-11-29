@@ -1,5 +1,6 @@
 export * from "./components/CurrentLevelDisplay";
 export * from "./components/CurrentTierDisplay";
+export * from "./components/LevelXpBar";
 export * from "./components/ProgressionSummaryCard";
 export * from "./components/XPProgressBar";
 export * from "./progressionEngine";

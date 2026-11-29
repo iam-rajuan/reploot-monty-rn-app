@@ -1,5 +1,5 @@
 import { useAchievements, useLeaderboard, useXPProgress } from "@/hooks/queries/useProgress";
-import { useProgressionSnapshot } from "@/features/progression";
+import { LevelXpBar, useProgressionSnapshot } from "@/features/progression";
 import { useAppSelector } from "@/store/hooks";
 import { badgeIconFor } from "@/shared/constants/badgeIcons";
 import * as Haptics from "expo-haptics";
@@ -142,14 +142,7 @@ export const TopProfileCard = () => {
             )}
           </Text>
         </View>
-        <View style={styles.track}>
-          <LinearGradient
-            colors={["#6366F1", "#4F9DFB", "#38BDF8"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={[styles.trackFill, { width: `${Math.max(3, xpRatio * 100)}%` }]}
-          />
-        </View>
+        <LevelXpBar percent={Math.max(3, xpRatio * 100)} />
       </View>
 
       {/* Badges */}
@@ -347,16 +340,6 @@ const styles = StyleSheet.create({
   xpTotal: {
     ...typography.badge,
     color: "#7C8BA1",
-  },
-  track: {
-    height: 8,
-    borderRadius: 999,
-    overflow: "hidden",
-    backgroundColor: "rgba(148,163,184,0.12)",
-  },
-  trackFill: {
-    height: "100%",
-    borderRadius: 999,
   },
   badgesSection: {
     gap: 10,

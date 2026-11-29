@@ -1,12 +1,11 @@
 import { WorkoutHeader } from "@/features/workouts";
-import { useProgressionSnapshot } from "@/features/progression";
+import { LevelXpBar, useProgressionSnapshot } from "@/features/progression";
 import { useWeeklyChallenge } from "@/hooks/queries/useChallenges";
 import {
   useLeaderboard,
   usePersonalRecords,
   useXPProgress,
 } from "@/hooks/queries/useProgress";
-import { ProgressBar } from "@/shared/components/ui/ProgressBar";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -125,7 +124,7 @@ export default function ProgressTabRoute() {
                   : "Loading…"}
               </Text>
             </View>
-            <ProgressBar progress={xpRatio} height={10} />
+            <LevelXpBar percent={xpRatio * 100} />
             <Text style={styles.xpRemaining}>
               {xp
                 ? format(Math.max(0, xp.nextLevelXP - xp.currentXP)) +

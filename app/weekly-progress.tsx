@@ -1,6 +1,7 @@
 import { WorkoutHeader } from "@/features/workouts";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
+import { LevelXpBar } from "@/features/progression";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import {
@@ -506,14 +507,7 @@ export default function WeeklyProgressScreen() {
           </View>
 
           {/* XP Progress Bar to next level */}
-          <View style={styles.progressBarTrack}>
-            <LinearGradient
-              colors={["#6366F1", "#4F9DFB", "#38BDF8"]}
-              style={[styles.progressBarFill, { width: "82%" }]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-            />
-          </View>
+          <LevelXpBar percent={82} />
           <View style={styles.xpRow}>
             <Text style={styles.xpText}>2,450 / 3,000 XP</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
@@ -1061,18 +1055,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#F1F5F9",
     fontVariant: ["tabular-nums"],
-  },
-  progressBarTrack: {
-    height: 10,
-    borderRadius: 999,
-    overflow: "hidden",
-    backgroundColor: "rgba(148,163,184,0.12)",
-    borderWidth: 1,
-    borderColor: "rgba(148,163,184,0.10)",
-  },
-  progressBarFill: {
-    height: "100%",
-    borderRadius: 999,
   },
   xpTargetText: {
     ...typography.caption,

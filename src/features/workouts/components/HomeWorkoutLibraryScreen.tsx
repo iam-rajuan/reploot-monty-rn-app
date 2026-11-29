@@ -36,6 +36,7 @@ import {
   HomeWorkoutSessionItem,
 } from "../data/homeWorkoutLibraryData";
 import { typography } from "@/theme/typography";
+import { LevelXpBar } from "@/features/progression";
 import { ScreenBackground } from "@/shared/components/layout/ScreenBackground";
 
 const { width } = Dimensions.get("window");
@@ -195,14 +196,7 @@ export const HomeWorkoutLibraryScreen: React.FC<
             </Text>
           </View>
 
-          <View style={styles.progressBarTrack}>
-            <LinearGradient
-              colors={["#6366F1", "#4F9DFB", "#38BDF8"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={[styles.progressBarFill, { width: `${data.progressPercent}%` }]}
-            />
-          </View>
+          <LevelXpBar percent={data.progressPercent} />
         </View>
 
         {/* Upcoming challenges */}
@@ -426,18 +420,6 @@ const styles = StyleSheet.create({
     marginLeft: "auto",
     paddingLeft: 8,
     flexShrink: 1,
-  },
-  progressBarTrack: {
-    height: 10,
-    borderRadius: 999,
-    overflow: "hidden",
-    backgroundColor: "rgba(148,163,184,0.12)",
-    borderWidth: 1,
-    borderColor: "rgba(148,163,184,0.10)",
-  },
-  progressBarFill: {
-    height: "100%",
-    borderRadius: 999,
   },
 
   // Section headers

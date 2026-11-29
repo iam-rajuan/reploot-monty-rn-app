@@ -13,7 +13,7 @@ import {
 import { Text } from "@/shared/components/typography";
 import Svg, { Path } from "react-native-svg";
 import { HORIZONTAL_PADDING } from "@/shared/utils/responsive";
-import { useProgressionSnapshot } from "@/features/progression";
+import { LevelXpBar, useProgressionSnapshot } from "@/features/progression";
 import { typography } from "@/theme/typography";
 
 // Same bar colors as before, with a slightly lighter top for depth.
@@ -176,16 +176,7 @@ export const WeeklyProgressCard = () => {
         accessibilityState={{ expanded: isDailyXpVisible }}
         style={styles.xpTapTarget}
       >
-        <View style={styles.progressBarTrack}>
-          <LinearGradient
-            colors={["#6366F1", "#4F9DFB", "#38D6E8"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={[styles.progressBarFill, { width: "72%" }]}
-          >
-            <View style={styles.progressBarShine} />
-          </LinearGradient>
-        </View>
+        <LevelXpBar percent={72} />
       </TouchableOpacity>
       {/* Weekly Bar Chart */}
       <View style={styles.chartContainer}>
@@ -403,34 +394,12 @@ const styles = StyleSheet.create({
     ...typography.overline,
     color: "#8B9AB0",
   },
-  progressBarTrack: {
-    height: 10,
-    backgroundColor: "rgba(148, 163, 184, 0.12)",
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "rgba(148,163,184,0.10)",
-    overflow: "hidden",
-  },
   xpTapTarget: {
     borderRadius: 999,
     paddingVertical: 4,
     marginHorizontal: -4,
     paddingHorizontal: 4,
     marginBottom: 14,
-  },
-  progressBarFill: {
-    height: "100%",
-    borderRadius: 999,
-    overflow: "hidden",
-  },
-  progressBarShine: {
-    position: "absolute",
-    top: 1,
-    left: 6,
-    right: 6,
-    height: 2,
-    borderRadius: 1,
-    backgroundColor: "rgba(255,255,255,0.35)",
   },
   chartContainer: {
     // The label row is always reserved, so revealing XP never shifts the chart.
