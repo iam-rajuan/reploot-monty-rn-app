@@ -65,20 +65,7 @@ interface LoggedMeal {
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-// Energy budget fuel gauge: a 240° arc with the gap at the bottom.
-const GAUGE = isSmallDevice ? 196 : 212;
-const GAUGE_STROKE = 14;
-const GAUGE_R = (GAUGE - GAUGE_STROKE) / 2;
-const GAUGE_C = 2 * Math.PI * GAUGE_R;
-const GAUGE_SWEEP = 240;
-const GAUGE_ARC = (GAUGE_C * GAUGE_SWEEP) / 360;
-/** Start angle so the 120° gap is centred at the bottom. */
-const GAUGE_ROTATE = 90 + (360 - GAUGE_SWEEP) / 2;
-// Macro mini rings.
-const MACRO_RING = 52;
-const MACRO_STROKE = 5;
-const MACRO_R = (MACRO_RING - MACRO_STROKE) / 2;
-const MACRO_C = 2 * Math.PI * MACRO_R;
+
 
 const WATER_GOAL = 3.0;
 const WATER_RING_SIZE = isSmallDevice ? 172 : 194;
@@ -333,6 +320,8 @@ export default function NutritionTabRoute() {
     calorieTarget - loggedNutrition.calories,
   );
 
+  const nextMeal = useMemo(() => meals.find((m) => !m.completed), [meals]);
+
   const lunchMeal = useMemo(
     () => meals.find((m) => m.type.toUpperCase() === "LUNCH"),
     [meals],
@@ -489,127 +478,103 @@ export default function NutritionTabRoute() {
               )}
             </View>
 
-            {/* Fuel gauge */}
-            <View style={styles.gaugeWrap}>
-              <View style={styles.gaugeGlow} pointerEvents="none" />
-              <Svg width={GAUGE} height={GAUGE} style={styles.gaugeSvg}>
-                <Defs>
-                  <SvgLinearGradient id="gaugeGrad" x1="0" y1="1" x2="1" y2="0">
-                    <Stop offset="0" stopColor="#2DD4BF" />
-                    <Stop offset="0.55" stopColor="#38BDF8" />
-                    <Stop offset="1" stopColor="#818CF8" />
-                  </SvgLinearGradient>
-                </Defs>
-                {/* Track */}
-                <Circle
-                  cx={GAUGE / 2}
-                  cy={GAUGE / 2}
-                  r={GAUGE_R}
-                  stroke="rgba(148,163,184,0.14)"
-                  strokeWidth={GAUGE_STROKE}
-                  strokeLinecap="round"
-                  fill="none"
-                  strokeDasharray={`${GAUGE_ARC} ${GAUGE_C}`}
-                  transform={`rotate(${GAUGE_ROTATE} ${GAUGE / 2} ${GAUGE / 2})`}
-                />
-                {/* Progress */}
-                {calorieProgress > 0 ? (
-                  <Circle
-                    cx={GAUGE / 2}
-                    cy={GAUGE / 2}
-                    r={GAUGE_R}
-                    stroke="url(#gaugeGrad)"
-                    strokeWidth={GAUGE_STROKE}
-                    strokeLinecap="round"
-                    fill="none"
-                    strokeDasharray={`${(GAUGE_ARC * calorieProgress) / 100} ${GAUGE_C}`}
-                    transform={`rotate(${GAUGE_ROTATE} ${GAUGE / 2} ${GAUGE / 2})`}
-                  />
-                ) : null}
-              </Svg>
-              <View style={styles.gaugeCenter} pointerEvents="none">
-                <Text style={styles.gaugeKicker}>
-                  {hasGeneratedPlan ? "LEFT TODAY" : "DAILY TARGET"}
-                </Text>
-                <Text style={styles.gaugeValue} numberOfLines={1} adjustsFontSizeToFit>
+            {/* Journey: headline */}
+            <View style={styles.jHead}>
+              <Text style={styles.jKicker}>{hasGeneratedPlan ? "LEFT TODAY" : "DAILY TARGET"}</Text>
+              <View style={styles.jHeadline}>
+                <Text style={styles.jValue}>
                   {hasGeneratedPlan ? caloriesRemaining.toLocaleString() : "—"}
                 </Text>
-                <Text style={styles.gaugeUnit}>
-                  {hasGeneratedPlan ? "kcal" : "set up your plan"}
-                </Text>
+                <Text style={styles.jUnit}>kcal</Text>
+              </View>
+              <Text style={styles.jSub}>
+                <Text style={styles.jSubStrong}>{loggedNutrition.calories.toLocaleString()}</Text>
+                {hasGeneratedPlan
+                  ? ` of ${calorieTarget.toLocaleString()} eaten · ${calorieProgress}%`
+                  : " kcal eaten · set a plan to see your target"}
+              </Text>
+              <View style={styles.jBar}>
+                {calorieProgress > 0 ? (
+                  <LinearGradient
+                    colors={["#2DD4BF", "#38BDF8", "#818CF8"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={[styles.jBarFill, { width: `${calorieProgress}%` }]}
+                  />
+                ) : null}
               </View>
             </View>
 
-            {/* Totals strip */}
-            <View style={styles.totals}>
+            {/* Macro pills that fill with their colour */}
+            <View style={styles.jPills}>
               {[
-                { key: "eaten", label: "EATEN", value: loggedNutrition.calories.toLocaleString(), unit: "kcal" },
-                {
-                  key: "goal",
-                  label: "GOAL",
-                  value: hasGeneratedPlan ? calorieTarget.toLocaleString() : "—",
-                  unit: hasGeneratedPlan ? "kcal" : "",
-                },
-                { key: "fuel", label: "FUELED", value: `${calorieProgress}`, unit: "%" },
-              ].map((item, i) => (
-                <View key={item.key} style={[styles.totalCell, i > 0 && styles.totalDivider]}>
-                  <Text style={styles.totalLabel}>{item.label}</Text>
-                  <Text style={styles.totalValue} numberOfLines={1} adjustsFontSizeToFit>
-                    {item.value}
-                    {item.unit ? <Text style={styles.totalUnit}> {item.unit}</Text> : null}
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-            {/* Macro rings */}
-            <View style={styles.macroRow}>
-              {[
-                { label: "Protein", color: "#A78BFA", value: loggedNutrition.protein, target: proteinTarget },
-                { label: "Carbs", color: "#FB923C", value: loggedNutrition.carbs, target: carbsTarget },
-                { label: "Fat", color: "#F87171", value: loggedNutrition.fat, target: fatTarget },
+                { key: "P", label: "Protein", color: "#A78BFA", value: loggedNutrition.protein, target: proteinTarget },
+                { key: "C", label: "Carbs", color: "#FB923C", value: loggedNutrition.carbs, target: carbsTarget },
+                { key: "F", label: "Fat", color: "#F87171", value: loggedNutrition.fat, target: fatTarget },
               ].map((macro) => {
-                const pct =
-                  macro.target > 0 ? Math.min(1, macro.value / macro.target) : 0;
+                const pct = macro.target > 0 ? Math.min(100, (macro.value / macro.target) * 100) : 0;
                 return (
-                  <View key={macro.label} style={styles.macroTile}>
-                    <View style={styles.macroRing}>
-                      <Svg width={MACRO_RING} height={MACRO_RING}>
-                        <Circle
-                          cx={MACRO_RING / 2}
-                          cy={MACRO_RING / 2}
-                          r={MACRO_R}
-                          stroke={`${macro.color}26`}
-                          strokeWidth={MACRO_STROKE}
-                          fill="none"
-                        />
-                        {pct > 0 ? (
-                          <Circle
-                            cx={MACRO_RING / 2}
-                            cy={MACRO_RING / 2}
-                            r={MACRO_R}
-                            stroke={macro.color}
-                            strokeWidth={MACRO_STROKE}
-                            strokeLinecap="round"
-                            fill="none"
-                            strokeDasharray={`${MACRO_C * pct} ${MACRO_C}`}
-                            transform={`rotate(-90 ${MACRO_RING / 2} ${MACRO_RING / 2})`}
-                          />
-                        ) : null}
-                      </Svg>
-                      <View style={styles.macroRingCenter}>
-                        <Text style={styles.macroRingValue}>{macro.value}</Text>
-                        <Text style={styles.macroRingUnit}>g</Text>
-                      </View>
-                    </View>
-                    <Text style={[styles.macroLabel, { color: macro.color }]}>{macro.label}</Text>
-                    <Text style={styles.macroTarget}>
-                      {macro.target > 0 ? `of ${macro.target}g` : "no target"}
+                  <View key={macro.key} style={[styles.jPill, { borderColor: `${macro.color}55` }]}>
+                    <View
+                      pointerEvents="none"
+                      style={[styles.jPillFill, { width: `${pct}%`, backgroundColor: `${macro.color}38` }]}
+                    />
+                    <Text style={[styles.jPillLabel, { color: macro.color }]}>{macro.label}</Text>
+                    <Text style={styles.jPillValue}>
+                      {macro.value}
+                      <Text style={styles.jPillTarget}>
+                        {macro.target > 0 ? `/${macro.target}g` : "g"}
+                      </Text>
                     </Text>
                   </View>
                 );
               })}
             </View>
+
+            {/* Day journey: meals on a timeline */}
+            {hasGeneratedPlan && meals.length ? (
+              <View style={styles.jTimeline}>
+                <Text style={styles.jTimelineTitle}>YOUR DAY</Text>
+                <View style={styles.jTrackRow}>
+                  <View style={styles.jTrackLine} />
+                  {meals.slice(0, 4).map((meal) => {
+                    const isNext = nextMeal?.id === meal.id;
+                    return (
+                      <View key={meal.id} style={styles.jStop}>
+                        <View
+                          style={[
+                            styles.jNode,
+                            meal.completed && styles.jNodeDone,
+                            isNext && styles.jNodeNext,
+                          ]}
+                        >
+                          {meal.completed ? (
+                            <Check size={11} color="#FFFFFF" strokeWidth={3.4} />
+                          ) : null}
+                        </View>
+                        <Text
+                          style={[styles.jStopType, (meal.completed || isNext) && styles.jStopTypeOn]}
+                          numberOfLines={1}
+                        >
+                          {meal.type.charAt(0) + meal.type.slice(1).toLowerCase()}
+                        </Text>
+                        <Text style={styles.jStopKcal}>{meal.calories}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+                {nextMeal ? (
+                  <View style={styles.jNext}>
+                    <Text style={styles.jNextKicker}>UP NEXT · {nextMeal.time}</Text>
+                    <Text style={styles.jNextName} numberOfLines={1}>
+                      {nextMeal.name}
+                    </Text>
+                  </View>
+                ) : (
+                  <Text style={styles.jNextDone}>All meals logged — nice work.</Text>
+                )}
+              </View>
+            ) : null}
 
             {/* Coach prompt: same "generate plan" flow, shown until a plan exists */}
             {hasHydrated && !hasGeneratedPlan ? (
@@ -1006,133 +971,180 @@ export default function NutritionTabRoute() {
 }
 
 const styles = StyleSheet.create({
-  // ---- Energy budget: fuel gauge ----
-  gaugeWrap: {
-    alignSelf: "center",
-    width: GAUGE,
-    height: GAUGE * 0.86,
-    alignItems: "center",
+  // ---- Energy budget: day journey ----
+  jHead: {
+    gap: 4,
   },
-  gaugeGlow: {
-    position: "absolute",
-    top: GAUGE * 0.18,
-    width: GAUGE * 0.62,
-    height: GAUGE * 0.62,
-    borderRadius: GAUGE,
-    backgroundColor: "rgba(56,189,248,0.10)",
-  },
-  gaugeSvg: {
-    position: "absolute",
-    top: 0,
-  },
-  gaugeCenter: {
-    position: "absolute",
-    top: 0,
-    left: GAUGE_STROKE * 2,
-    right: GAUGE_STROKE * 2,
-    height: GAUGE,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  gaugeKicker: {
+  jKicker: {
     ...typography.overline,
     color: "#7DD3FC",
   },
-  gaugeValue: {
+  jHeadline: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 6,
+  },
+  jValue: {
     ...typography.metricHero,
     color: "#F8FAFC",
-    textShadowColor: "rgba(56,189,248,0.35)",
+    textShadowColor: "rgba(56,189,248,0.3)",
     textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 14,
+    textShadowRadius: 12,
   },
-  gaugeUnit: {
-    ...typography.caption,
-    color: "#94A3B8",
-    marginTop: -2,
-  },
-  totals: {
-    flexDirection: "row",
-    marginTop: -6,
-    paddingVertical: 12,
-    borderRadius: 18,
-    backgroundColor: "rgba(6,8,16,0.45)",
-    borderWidth: 1,
-    borderColor: "rgba(148,163,184,0.12)",
-  },
-  totalCell: {
-    flex: 1,
-    alignItems: "center",
-    gap: 2,
-    paddingHorizontal: 6,
-  },
-  totalDivider: {
-    borderLeftWidth: 1,
-    borderLeftColor: "rgba(148,163,184,0.12)",
-  },
-  totalLabel: {
-    ...typography.overline,
+  jUnit: {
+    ...typography.subtitle,
     color: "#7C8BA1",
   },
-  totalValue: {
+  jSub: {
+    ...typography.caption,
+    color: "#94A3B8",
+  },
+  jSubStrong: {
+    ...typography.caption,
+    fontWeight: "700",
+    color: "#E2E8F0",
+  },
+  jBar: {
+    height: 8,
+    marginTop: 8,
+    borderRadius: 999,
+    overflow: "hidden",
+    backgroundColor: "rgba(148,163,184,0.14)",
+  },
+  jBarFill: {
+    height: "100%",
+    borderRadius: 999,
+  },
+  jPills: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  jPill: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    borderRadius: 16,
+    overflow: "hidden",
+    borderWidth: 1,
+    backgroundColor: "rgba(6,8,16,0.5)",
+  },
+  jPillFill: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+  },
+  jPillLabel: {
+    ...typography.badge,
+    letterSpacing: 0.4,
+  },
+  jPillValue: {
     ...typography.cardTitle,
-    fontSize: 16,
+    fontSize: 15,
     lineHeight: 20,
     color: "#F8FAFC",
     fontVariant: ["tabular-nums"],
   },
-  totalUnit: {
+  jPillTarget: {
     ...typography.caption,
-    color: "#7C8BA1",
+    fontSize: 10,
+    lineHeight: 14,
+    color: "#94A3B8",
   },
-  macroRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  macroTile: {
-    flex: 1,
-    minWidth: 0,
-    alignItems: "center",
-    gap: 2,
-    paddingVertical: 12,
-    borderRadius: 18,
-    backgroundColor: "rgba(6,8,16,0.45)",
+  jTimeline: {
+    gap: 12,
+    padding: 14,
+    borderRadius: 20,
+    backgroundColor: "rgba(6,8,16,0.5)",
     borderWidth: 1,
     borderColor: "rgba(148,163,184,0.12)",
   },
-  macroRing: {
-    width: MACRO_RING,
-    height: MACRO_RING,
-    marginBottom: 6,
+  jTimelineTitle: {
+    ...typography.overline,
+    color: "#7C8BA1",
   },
-  macroRingCenter: {
-    ...StyleSheet.absoluteFill,
+  jTrackRow: {
     flexDirection: "row",
-    alignItems: "baseline",
+    justifyContent: "space-between",
+  },
+  jTrackLine: {
+    position: "absolute",
+    top: 10,
+    left: "12%",
+    right: "12%",
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: "rgba(148,163,184,0.2)",
+  },
+  jStop: {
+    flex: 1,
+    alignItems: "center",
+    gap: 4,
+  },
+  jNode: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
     justifyContent: "center",
-    paddingTop: 15,
+    backgroundColor: "#111A25",
+    borderWidth: 2,
+    borderColor: "rgba(148,163,184,0.35)",
   },
-  macroRingValue: {
+  jNodeDone: {
+    backgroundColor: "#0EA5E9",
+    borderColor: "#0EA5E9",
+  },
+  jNodeNext: {
+    borderColor: "#38BDF8",
+    backgroundColor: "rgba(56,189,248,0.22)",
+    ...Platform.select({
+      ios: {
+        shadowColor: "#38BDF8",
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.9,
+        shadowRadius: 8,
+      },
+      web: { boxShadow: "0 0 12px rgba(56,189,248,0.8)" } as any,
+      default: {},
+    }),
+  },
+  jStopType: {
+    ...typography.caption,
+    fontSize: 10,
+    lineHeight: 14,
+    color: "#64748B",
+  },
+  jStopTypeOn: {
+    color: "#E2E8F0",
+  },
+  jStopKcal: {
+    ...typography.caption,
+    fontSize: 10,
+    lineHeight: 14,
+    color: "#7C8BA1",
+    marginTop: -3,
+  },
+  jNext: {
+    gap: 2,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(148,163,184,0.12)",
+  },
+  jNextKicker: {
+    ...typography.overline,
+    color: "#7DD3FC",
+  },
+  jNextName: {
     ...typography.cardTitle,
-    fontSize: 14,
-    lineHeight: 18,
+    fontSize: 15,
+    lineHeight: 20,
     color: "#F8FAFC",
-    fontVariant: ["tabular-nums"],
   },
-  macroRingUnit: {
-    ...typography.caption,
-    fontSize: 10,
-    lineHeight: 14,
-    color: "#7C8BA1",
-  },
-  macroLabel: {
-    ...typography.badge,
-    letterSpacing: 0.4,
-  },
-  macroTarget: {
-    ...typography.caption,
-    fontSize: 10,
-    lineHeight: 14,
-    color: "#7C8BA1",
+  jNextDone: {
+    ...typography.bodySmall,
+    color: "#5EEAD4",
   },
   planPanel: {
     gap: 8,
