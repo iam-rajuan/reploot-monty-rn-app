@@ -96,21 +96,33 @@ const GymPushIcon = () => (
   </Svg>
 );
 
+/** Pull-up: athlete hanging from a bar, elbows bent, chin just under the bar. */
 const GymPullIcon = () => (
   <Svg width={23} height={23} viewBox="0 0 24 24" fill="none">
+    {/* Bar + mounts */}
     <Path
-      d="M4 4h16M5 4l4 5M19 4l-4 5M9 9l1.5 2M15 9l-1.5 2"
+      d="M3 3.5h18M5 2v3M19 2v3"
+      stroke={CARD_ACCENT}
+      strokeWidth="1.7"
+      strokeLinecap="round"
+    />
+    {/* Arms: hands on the bar, elbows out, down to the shoulders */}
+    <Path
+      d="M8 3.8 6.6 7.6 9.4 10.6M16 3.8l1.4 3.8-2.8 3"
       stroke={CARD_ACCENT}
       strokeWidth="1.7"
       strokeLinecap="round"
       strokeLinejoin="round"
     />
-    <Circle cx="12" cy="13" r="2" stroke={CARD_ACCENT} strokeWidth="1.7" />
+    {/* Head */}
+    <Circle cx="12" cy="7.6" r="1.8" stroke={CARD_ACCENT} strokeWidth="1.7" />
+    {/* Shoulders, torso, legs */}
     <Path
-      d="M12 15.5V21M8.5 21h7"
+      d="M9.4 10.6h5.2M12 10.6v5.4M12 16l-2 5M12 16l2 5"
       stroke={CARD_ACCENT}
       strokeWidth="1.7"
       strokeLinecap="round"
+      strokeLinejoin="round"
     />
   </Svg>
 );
