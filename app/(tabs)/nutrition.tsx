@@ -19,6 +19,7 @@ import {
   Plus,
   RotateCcw,
   Sparkles,
+  Target,
   Utensils,
   ArrowRight,
   X,
@@ -63,6 +64,21 @@ interface LoggedMeal {
 
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+// Energy budget fuel gauge: a 240° arc with the gap at the bottom.
+const GAUGE = isSmallDevice ? 196 : 212;
+const GAUGE_STROKE = 14;
+const GAUGE_R = (GAUGE - GAUGE_STROKE) / 2;
+const GAUGE_C = 2 * Math.PI * GAUGE_R;
+const GAUGE_SWEEP = 240;
+const GAUGE_ARC = (GAUGE_C * GAUGE_SWEEP) / 360;
+/** Start angle so the 120° gap is centred at the bottom. */
+const GAUGE_ROTATE = 90 + (360 - GAUGE_SWEEP) / 2;
+// Macro mini rings.
+const MACRO_RING = 52;
+const MACRO_STROKE = 5;
+const MACRO_R = (MACRO_RING - MACRO_STROKE) / 2;
+const MACRO_C = 2 * Math.PI * MACRO_R;
 
 const WATER_GOAL = 3.0;
 const WATER_RING_SIZE = isSmallDevice ? 172 : 194;
@@ -435,31 +451,7 @@ export default function NutritionTabRoute() {
         </View>
 
         <View style={styles.stack}>
-          {hasHydrated && !hasGeneratedPlan && (
-            <Surface>
-              <View style={styles.setupTop}>
-                <View style={styles.flexCopy}>
-                  <Text style={styles.eyebrow}>NUTRITION COACH</Text>
-                  <Text style={styles.cardTitle}>Personalized Nutrition Plan</Text>
-                </View>
-              </View>
-              <Text style={styles.cardBody}>
-                Macros and meal timing built around your goal.
-              </Text>
-              <PrimaryButton
-                label="GENERATE PLAN"
-                icon={Sparkles}
-                trailingArrow
-                accessibilityLabel="Generate nutrition plan"
-                onPress={() => {
-                  triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
-                  router.push("/nutrition-ai?mode=setup");
-                }}
-              />
-            </Surface>
-          )}
-
-          {/* Daily energy budget */}
+          {/* Daily energy budget — fuel gauge (also hosts the "generate plan" prompt) */}
           <Surface>
             <View style={styles.cardHeader}>
               <View style={styles.cardHeaderTitle}>
@@ -497,77 +489,184 @@ export default function NutritionTabRoute() {
               )}
             </View>
 
-            <View style={styles.energyPanel}>
-              <Text style={styles.panelLabel}>CONSUMED TODAY</Text>
-              <View style={styles.energyRow}>
-                <Text style={styles.energyValue}>
-                  {loggedNutrition.calories.toLocaleString()}
-                </Text>
-                <Text style={styles.energyTarget}>
-                  / {calorieTarget.toLocaleString()} kcal
-                </Text>
-              </View>
-              <View style={styles.energyTrack}>
-                <LinearGradient
-                  colors={["#2DD4BF", "#38BDF8"]}
-                  start={{ x: 0, y: 0.5 }}
-                  end={{ x: 1, y: 0.5 }}
-                  style={[styles.energyFill, { width: `${calorieProgress}%` }]}
+            {/* Fuel gauge */}
+            <View style={styles.gaugeWrap}>
+              <View style={styles.gaugeGlow} pointerEvents="none" />
+              <Svg width={GAUGE} height={GAUGE} style={styles.gaugeSvg}>
+                <Defs>
+                  <SvgLinearGradient id="gaugeGrad" x1="0" y1="1" x2="1" y2="0">
+                    <Stop offset="0" stopColor="#2DD4BF" />
+                    <Stop offset="0.55" stopColor="#38BDF8" />
+                    <Stop offset="1" stopColor="#818CF8" />
+                  </SvgLinearGradient>
+                </Defs>
+                {/* Track */}
+                <Circle
+                  cx={GAUGE / 2}
+                  cy={GAUGE / 2}
+                  r={GAUGE_R}
+                  stroke="rgba(148,163,184,0.14)"
+                  strokeWidth={GAUGE_STROKE}
+                  strokeLinecap="round"
+                  fill="none"
+                  strokeDasharray={`${GAUGE_ARC} ${GAUGE_C}`}
+                  transform={`rotate(${GAUGE_ROTATE} ${GAUGE / 2} ${GAUGE / 2})`}
                 />
-              </View>
-              <View style={styles.energyMeta}>
-                <Text style={styles.energyMetaText}>
-                  <Text style={styles.energyMetaStrong}>
-                    {caloriesRemaining.toLocaleString()}
-                  </Text>{" "}
-                  kcal left
+                {/* Progress */}
+                {calorieProgress > 0 ? (
+                  <Circle
+                    cx={GAUGE / 2}
+                    cy={GAUGE / 2}
+                    r={GAUGE_R}
+                    stroke="url(#gaugeGrad)"
+                    strokeWidth={GAUGE_STROKE}
+                    strokeLinecap="round"
+                    fill="none"
+                    strokeDasharray={`${(GAUGE_ARC * calorieProgress) / 100} ${GAUGE_C}`}
+                    transform={`rotate(${GAUGE_ROTATE} ${GAUGE / 2} ${GAUGE / 2})`}
+                  />
+                ) : null}
+              </Svg>
+              <View style={styles.gaugeCenter} pointerEvents="none">
+                <Text style={styles.gaugeKicker}>
+                  {hasGeneratedPlan ? "LEFT TODAY" : "DAILY TARGET"}
                 </Text>
-                <Text style={styles.energyMetaText}>
-                  <Text style={styles.energyMetaStrong}>{calorieProgress}%</Text> done
+                <Text style={styles.gaugeValue} numberOfLines={1} adjustsFontSizeToFit>
+                  {hasGeneratedPlan ? caloriesRemaining.toLocaleString() : "—"}
+                </Text>
+                <Text style={styles.gaugeUnit}>
+                  {hasGeneratedPlan ? "kcal" : "set up your plan"}
                 </Text>
               </View>
             </View>
 
+            {/* Totals strip */}
+            <View style={styles.totals}>
+              {[
+                { key: "eaten", label: "EATEN", value: loggedNutrition.calories.toLocaleString(), unit: "kcal" },
+                {
+                  key: "goal",
+                  label: "GOAL",
+                  value: hasGeneratedPlan ? calorieTarget.toLocaleString() : "—",
+                  unit: hasGeneratedPlan ? "kcal" : "",
+                },
+                { key: "fuel", label: "FUELED", value: `${calorieProgress}`, unit: "%" },
+              ].map((item, i) => (
+                <View key={item.key} style={[styles.totalCell, i > 0 && styles.totalDivider]}>
+                  <Text style={styles.totalLabel}>{item.label}</Text>
+                  <Text style={styles.totalValue} numberOfLines={1} adjustsFontSizeToFit>
+                    {item.value}
+                    {item.unit ? <Text style={styles.totalUnit}> {item.unit}</Text> : null}
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            {/* Macro rings */}
             <View style={styles.macroRow}>
               {[
-                { label: "Protein", color: "#A78BFA", fillColor: "#A78BFA", value: loggedNutrition.protein, target: proteinTarget },
-                { label: "Carbs", color: "#FB923C", fillColor: "#FB923C", value: loggedNutrition.carbs, target: carbsTarget },
-                { label: "Fat", color: "#F87171", fillColor: "#EF4444", value: loggedNutrition.fat, target: fatTarget },
+                { label: "Protein", color: "#A78BFA", value: loggedNutrition.protein, target: proteinTarget },
+                { label: "Carbs", color: "#FB923C", value: loggedNutrition.carbs, target: carbsTarget },
+                { label: "Fat", color: "#F87171", value: loggedNutrition.fat, target: fatTarget },
               ].map((macro) => {
-                const percent =
-                  macro.target > 0
-                    ? Math.min(100, Math.round((macro.value / macro.target) * 100))
-                    : 0;
+                const pct =
+                  macro.target > 0 ? Math.min(1, macro.value / macro.target) : 0;
                 return (
                   <View key={macro.label} style={styles.macroTile}>
-                    <View style={styles.macroName}>
-                      <View style={[styles.macroDot, { backgroundColor: macro.color }]} />
-                      <Text style={[styles.macroLabel, { color: macro.color }]}>{macro.label}</Text>
+                    <View style={styles.macroRing}>
+                      <Svg width={MACRO_RING} height={MACRO_RING}>
+                        <Circle
+                          cx={MACRO_RING / 2}
+                          cy={MACRO_RING / 2}
+                          r={MACRO_R}
+                          stroke={`${macro.color}26`}
+                          strokeWidth={MACRO_STROKE}
+                          fill="none"
+                        />
+                        {pct > 0 ? (
+                          <Circle
+                            cx={MACRO_RING / 2}
+                            cy={MACRO_RING / 2}
+                            r={MACRO_R}
+                            stroke={macro.color}
+                            strokeWidth={MACRO_STROKE}
+                            strokeLinecap="round"
+                            fill="none"
+                            strokeDasharray={`${MACRO_C * pct} ${MACRO_C}`}
+                            transform={`rotate(-90 ${MACRO_RING / 2} ${MACRO_RING / 2})`}
+                          />
+                        ) : null}
+                      </Svg>
+                      <View style={styles.macroRingCenter}>
+                        <Text style={styles.macroRingValue}>{macro.value}</Text>
+                        <Text style={styles.macroRingUnit}>g</Text>
+                      </View>
                     </View>
-                    <Text style={[styles.macroValue, { color: macro.color }]}>
-                      {macro.value}
-                      <Text style={[styles.macroUnit, { color: macro.color }]}>g</Text>
+                    <Text style={[styles.macroLabel, { color: macro.color }]}>{macro.label}</Text>
+                    <Text style={styles.macroTarget}>
+                      {macro.target > 0 ? `of ${macro.target}g` : "no target"}
                     </Text>
-                    <Text style={styles.macroTarget}>of {macro.target}g</Text>
-                    <View style={styles.macroTrack}>
-                      <View
-                        style={[styles.macroFill, { width: `${percent}%`, backgroundColor: macro.fillColor }]}
-                      />
-                    </View>
                   </View>
                 );
               })}
             </View>
 
-            <PrimaryButton
-              label="SCAN TODAY'S MEAL"
-              icon={Camera}
-              accessibilityLabel="Scan today's meal"
-              onPress={() => {
-                triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
-                router.push("/scan-meal");
-              }}
-            />
+            {/* Coach prompt: same "generate plan" flow, shown until a plan exists */}
+            {hasHydrated && !hasGeneratedPlan ? (
+              <View style={styles.planPanel}>
+                <LinearGradient
+                  pointerEvents="none"
+                  colors={["rgba(56,189,248,0.20)", "rgba(129,140,248,0.10)", "rgba(45,212,191,0.06)"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={StyleSheet.absoluteFill}
+                />
+                <Text style={styles.eyebrow}>NUTRITION COACH</Text>
+                <Text style={styles.planTitle}>Unlock your daily targets</Text>
+                <Text style={styles.planText}>
+                  Answer a few questions and get a plan built around your goal.
+                </Text>
+                <View style={styles.planTags}>
+                  {["Calories", "Macros", "Meal timing"].map((tag) => (
+                    <View key={tag} style={styles.planTag}>
+                      <Text style={styles.planTagText}>{tag}</Text>
+                    </View>
+                  ))}
+                </View>
+                <PrimaryButton
+                  label="GENERATE PLAN"
+                  icon={Sparkles}
+                  trailingArrow
+                  accessibilityLabel="Generate nutrition plan"
+                  onPress={() => {
+                    triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
+                    router.push("/nutrition-ai?mode=setup");
+                  }}
+                />
+              </View>
+            ) : null}
+
+            {hasHydrated && !hasGeneratedPlan ? (
+              <SecondaryButton
+                label="SCAN A MEAL"
+                icon={Camera}
+                accessibilityLabel="Scan today's meal"
+                onPress={() => {
+                  triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
+                  router.push("/scan-meal");
+                }}
+              />
+            ) : (
+              <PrimaryButton
+                label="SCAN TODAY'S MEAL"
+                icon={Camera}
+                accessibilityLabel="Scan today's meal"
+                onPress={() => {
+                  triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
+                  router.push("/scan-meal");
+                }}
+              />
+            )}
           </Surface>
 
           {/* Hydration */}
@@ -907,6 +1006,172 @@ export default function NutritionTabRoute() {
 }
 
 const styles = StyleSheet.create({
+  // ---- Energy budget: fuel gauge ----
+  gaugeWrap: {
+    alignSelf: "center",
+    width: GAUGE,
+    height: GAUGE * 0.86,
+    alignItems: "center",
+  },
+  gaugeGlow: {
+    position: "absolute",
+    top: GAUGE * 0.18,
+    width: GAUGE * 0.62,
+    height: GAUGE * 0.62,
+    borderRadius: GAUGE,
+    backgroundColor: "rgba(56,189,248,0.10)",
+  },
+  gaugeSvg: {
+    position: "absolute",
+    top: 0,
+  },
+  gaugeCenter: {
+    position: "absolute",
+    top: 0,
+    left: GAUGE_STROKE * 2,
+    right: GAUGE_STROKE * 2,
+    height: GAUGE,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  gaugeKicker: {
+    ...typography.overline,
+    color: "#7DD3FC",
+  },
+  gaugeValue: {
+    ...typography.metricHero,
+    color: "#F8FAFC",
+    textShadowColor: "rgba(56,189,248,0.35)",
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 14,
+  },
+  gaugeUnit: {
+    ...typography.caption,
+    color: "#94A3B8",
+    marginTop: -2,
+  },
+  totals: {
+    flexDirection: "row",
+    marginTop: -6,
+    paddingVertical: 12,
+    borderRadius: 18,
+    backgroundColor: "rgba(6,8,16,0.45)",
+    borderWidth: 1,
+    borderColor: "rgba(148,163,184,0.12)",
+  },
+  totalCell: {
+    flex: 1,
+    alignItems: "center",
+    gap: 2,
+    paddingHorizontal: 6,
+  },
+  totalDivider: {
+    borderLeftWidth: 1,
+    borderLeftColor: "rgba(148,163,184,0.12)",
+  },
+  totalLabel: {
+    ...typography.overline,
+    color: "#7C8BA1",
+  },
+  totalValue: {
+    ...typography.cardTitle,
+    fontSize: 16,
+    lineHeight: 20,
+    color: "#F8FAFC",
+    fontVariant: ["tabular-nums"],
+  },
+  totalUnit: {
+    ...typography.caption,
+    color: "#7C8BA1",
+  },
+  macroRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  macroTile: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: "center",
+    gap: 2,
+    paddingVertical: 12,
+    borderRadius: 18,
+    backgroundColor: "rgba(6,8,16,0.45)",
+    borderWidth: 1,
+    borderColor: "rgba(148,163,184,0.12)",
+  },
+  macroRing: {
+    width: MACRO_RING,
+    height: MACRO_RING,
+    marginBottom: 6,
+  },
+  macroRingCenter: {
+    ...StyleSheet.absoluteFill,
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "center",
+    paddingTop: 15,
+  },
+  macroRingValue: {
+    ...typography.cardTitle,
+    fontSize: 14,
+    lineHeight: 18,
+    color: "#F8FAFC",
+    fontVariant: ["tabular-nums"],
+  },
+  macroRingUnit: {
+    ...typography.caption,
+    fontSize: 10,
+    lineHeight: 14,
+    color: "#7C8BA1",
+  },
+  macroLabel: {
+    ...typography.badge,
+    letterSpacing: 0.4,
+  },
+  macroTarget: {
+    ...typography.caption,
+    fontSize: 10,
+    lineHeight: 14,
+    color: "#7C8BA1",
+  },
+  planPanel: {
+    gap: 8,
+    padding: 16,
+    borderRadius: 20,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(125,211,252,0.35)",
+    backgroundColor: "rgba(17,26,37,0.6)",
+  },
+  planTitle: {
+    ...typography.cardTitle,
+    fontSize: 18,
+    lineHeight: 24,
+    color: "#F8FAFC",
+  },
+  planText: {
+    ...typography.bodySmall,
+    color: "#A7B3C5",
+  },
+  planTags: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 2,
+    marginBottom: 6,
+  },
+  planTag: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderWidth: 1,
+    borderColor: "rgba(148,163,184,0.2)",
+  },
+  planTagText: {
+    ...typography.caption,
+    color: "#CBD5E1",
+  },
   screen: {
     flex: 1,
     backgroundColor: "#060810",
@@ -1241,110 +1506,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-  },
-  energyPanel: {
-    padding: 16,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.03)",
-    borderWidth: 1,
-    borderColor: "rgba(148,163,184,0.10)",
-    gap: 10,
-  },
-  panelLabel: {
-    ...typography.overline,
-    color: "#64748B",
-  },
-  energyRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 6,
-    marginTop: -4,
-  },
-  energyValue: {
-    ...typography.metricLarge,
-    color: "#F8FAFC",
-    fontVariant: ["tabular-nums"],
-  },
-  energyTarget: {
-    ...typography.subtitle,
-    color: "#64748B",
-    fontVariant: ["tabular-nums"],
-  },
-  energyTrack: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "rgba(255,255,255,0.07)",
-    overflow: "hidden",
-  },
-  energyFill: {
-    height: "100%",
-    borderRadius: 4,
-  },
-  energyMeta: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  energyMetaText: {
-    ...typography.bodySmall,
-    color: "#64748B",
-  },
-  energyMetaStrong: {
-    fontWeight: "700",
-    color: "#CBD5E1",
-  },
-  macroRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  macroTile: {
-    flex: 1,
-    minWidth: 0,
-    padding: 12,
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.03)",
-    borderWidth: 1,
-    borderColor: "rgba(148,163,184,0.10)",
-    gap: 2,
-  },
-  macroName: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginBottom: 4,
-  },
-  macroDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-  macroLabel: {
-    ...typography.caption,
-    fontWeight: "600",
-    color: "#CBD5E1",
-  },
-  macroValue: {
-    ...typography.metric,
-    color: "#F8FAFC",
-    fontVariant: ["tabular-nums"],
-  },
-  macroUnit: {
-    ...typography.metricUnit,
-    color: "#94A3B8",
-  },
-  macroTarget: {
-    ...typography.caption,
-    color: "#64748B",
-  },
-  macroTrack: {
-    height: 5,
-    borderRadius: 3,
-    marginTop: 8,
-    backgroundColor: "rgba(255,255,255,0.07)",
-    overflow: "hidden",
-  },
-  macroFill: {
-    height: "100%",
-    borderRadius: 3,
   },
   ringContainer: {
     alignSelf: "center",
