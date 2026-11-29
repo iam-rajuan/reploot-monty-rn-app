@@ -1,7 +1,7 @@
 import { WorkoutHeader } from "@/features/workouts";
 import { useNutritionPlanStore } from "@/stores/nutritionPlanStore";
 import { HORIZONTAL_PADDING, isSmallDevice } from "@/shared/utils/responsive";
-import { CoachEmoji } from "@/features/ai-coach/components/CoachEmoji";
+import { CoachMascot } from "@/features/ai-coach/components/CoachMascot";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -720,9 +720,7 @@ export default function NutritionTabRoute() {
             <View style={styles.setupTop}>
               <View>
                 <View style={[styles.coachCircle, styles.coachCircleCompact]}>
-                  <View style={styles.coachArtworkCompact}>
-                    <CoachEmoji size="md" />
-                  </View>
+                  <CoachMascot size={32} />
                 </View>
                 <View style={[styles.coachActiveDot, styles.coachActiveDotCompact]} />
               </View>
@@ -1132,13 +1130,6 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
     overflow: "hidden",
-  },
-  coachArtworkCompact: {
-    width: 26,
-    height: 26,
-    alignItems: "center",
-    justifyContent: "center",
-    transform: [{ translateX: 1 }, { scale: 0.86 }],
   },
   coachActiveDot: {
     position: "absolute",
