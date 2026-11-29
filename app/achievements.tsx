@@ -1,4 +1,5 @@
 import { WorkoutHeader } from "@/features/workouts";
+import { XpBadge } from "@/shared/components/ui/XpBadge";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -187,7 +188,7 @@ export default function AchievementsScreen() {
                   <Check size={10} color="#FFFFFF" strokeWidth={3.4} />
                   <Text style={styles.donePillText}>COMPLETE</Text>
                 </View>
-                <Text style={styles.xpText}>+{MILESTONE.xp} XP</Text>
+                <XpBadge label={MILESTONE.xp} size="sm" />
               </View>
             </View>
           </View>
@@ -366,10 +367,6 @@ const styles = StyleSheet.create({
   donePillText: {
     ...typography.badge,
     color: "#FFFFFF",
-  },
-  xpText: {
-    ...typography.badge,
-    color: XP_COLORS.text,
   },
   progressBlock: {
     gap: 8,

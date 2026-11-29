@@ -1,4 +1,5 @@
 import { CustomHeader } from "@/shared/components/navigation/CustomHeader";
+import { XpBadge } from "@/shared/components/ui/XpBadge";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -247,10 +248,7 @@ export const HomeWorkoutLibraryScreen: React.FC<
                 <Text style={styles.challengeTitle} numberOfLines={2}>
                   {challenge.title}
                 </Text>
-                <View style={styles.xpChip}>
-                  <Zap size={10} color={XP_COLORS.text} fill={XP_COLORS.text} />
-                  <Text style={styles.xpChipText}>{challenge.xp}</Text>
-                </View>
+                <XpBadge label={challenge.xp} size="sm" />
               </View>
             </TouchableOpacity>
           ))}
@@ -289,9 +287,7 @@ export const HomeWorkoutLibraryScreen: React.FC<
                   <View style={styles.sessionIcon}>
                     <Icon size={20} color={ACCENT} strokeWidth={2} />
                   </View>
-                  <View style={styles.pill}>
-                    <Text style={styles.pillText}>{session.tag || "+60 XP"}</Text>
-                  </View>
+                  <XpBadge label={session.tag || "+60 XP"} />
                 </View>
                 <View style={styles.sessionTitleRow}>
                   <Text
@@ -497,22 +493,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 18,
     color: "#F8FAFC",
-  },
-  xpChip: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    backgroundColor: XP_COLORS.bg,
-    borderWidth: 1,
-    borderColor: XP_COLORS.border,
-  },
-  xpChipText: {
-    ...typography.badge,
-    color: XP_COLORS.text,
   },
 
   // Session cards

@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { XpBadge } from "@/shared/components/ui/XpBadge";
 import { XP_COLORS } from "@/theme/xp";
 import { Image } from "expo-image";
 import { Play } from "lucide-react-native";
@@ -58,9 +59,7 @@ export const CircuitExerciseCard: React.FC<CircuitExerciseCardProps> = ({
       {/* Middle Content */}
       <View style={styles.textContainer}>
         {/* Cyan XP Pill */}
-        <View style={styles.xpPill}>
-          <Text style={styles.xpPillText}>{exercise.xp}</Text>
-        </View>
+        <XpBadge label={exercise.xp} size="sm" style={{ marginBottom: 5 }} />
 
         {/* Exercise Title */}
         <Text style={styles.titleText}>{exercise.title}</Text>
@@ -131,22 +130,6 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: 14,
     justifyContent: "center",
-  },
-  xpPill: {
-    alignSelf: "flex-start",
-    backgroundColor: XP_COLORS.bg,
-    borderWidth: 1,
-    borderColor: XP_COLORS.border,
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 2.5,
-    marginBottom: 5,
-  },
-  xpPillText: {
-    color: XP_COLORS.text,
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.5,
   },
   titleText: {
     color: "#FFFFFF",

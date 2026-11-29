@@ -1,4 +1,5 @@
 import { CustomHeader } from "@/shared/components/navigation/CustomHeader";
+import { XpBadge } from "@/shared/components/ui/XpBadge";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
@@ -385,9 +386,7 @@ export const GymWorkoutPathScreen: React.FC<GymWorkoutPathScreenProps> = ({
                   <>
                     <View style={styles.cardTopRow}>
                       <View style={styles.iconBox}>{item.icon}</View>
-                      <View style={styles.tagPill}>
-                        <Text style={styles.tagText}>{item.tag}</Text>
-                      </View>
+                      <XpBadge label={item.tag} style={{ alignSelf: "center" }} />
                     </View>
                     <View style={styles.cardBottom}>
                       <View style={styles.titleRow}>
@@ -493,18 +492,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: CARD_ACCENT_BACKGROUND,
     borderColor: CARD_ACCENT_BORDER,
-  },
-  tagPill: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: XP_COLORS.bg,
-    borderWidth: 1,
-    borderColor: XP_COLORS.border,
-  },
-  tagText: {
-    ...typography.badge,
-    color: XP_COLORS.text,
   },
   cardBottom: {
     gap: 5,

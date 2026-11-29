@@ -7,7 +7,7 @@ import {
   Flame,
   Play,
   SlidersHorizontal,
-  Star,
+  Zap,
 } from "lucide-react-native";
 import React from "react";
 import {
@@ -73,9 +73,7 @@ export const UpperBodySessionHeroCard: React.FC<
       <View style={styles.topRow}>
         {/* Left Badge: +500 XP (or right badge if only one) */}
         <View style={styles.xpBadge}>
-          <View style={styles.xpStarCircle}>
-            <Star size={11} color={XP_COLORS.onSolid} fill={XP_COLORS.onSolid} />
-          </View>
+          <Zap size={12} color={XP_COLORS.onSolid} fill={XP_COLORS.onSolid} />
           <Text style={styles.xpBadgeText}>{xpBadge}</Text>
         </View>
       </View>
@@ -160,14 +158,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.4,
     shadowRadius: 8,
     elevation: 4,
-  },
-  xpStarCircle: {
-    width: 17,
-    height: 17,
-    borderRadius: 8.5,
-    backgroundColor: "rgba(4,42,34,0.16)",
-    alignItems: "center",
-    justifyContent: "center",
   },
   xpBadgeText: {
     color: XP_COLORS.onSolid,

@@ -1,4 +1,5 @@
 import { useAppSelector } from "@/store/hooks";
+import { XpBadge } from "@/shared/components/ui/XpBadge";
 import * as Haptics from "expo-haptics";
 import { Image, ImageSource } from "expo-image";
 import { typography } from "@/theme/typography";
@@ -308,10 +309,7 @@ export const PushDayExerciseCard: React.FC<PushDayExerciseCardProps> =
                     {subtitle}
                   </Text>
                 )}
-                <View style={styles.xpReward}>
-                  <Zap size={10} color={XP_COLORS.text} fill={XP_COLORS.text} />
-                  <Text style={styles.xpRewardText}>{xpReward}</Text>
-                </View>
+                <XpBadge label={xpReward} size="sm" />
               </View>
             </View>
 
@@ -954,23 +952,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-  },
-  xpReward: {
-    flexShrink: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 999,
-    backgroundColor: XP_COLORS.bg,
-    borderWidth: 1,
-    borderColor: XP_COLORS.border,
-  },
-  xpRewardText: {
-    ...typography.badge,
-    letterSpacing: 0.4,
-    color: XP_COLORS.text,
   },
   completedStatusRow: {
     flexDirection: "row",

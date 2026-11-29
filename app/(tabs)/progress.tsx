@@ -1,4 +1,5 @@
 import { WorkoutHeader } from "@/features/workouts";
+import { XpBadge } from "@/shared/components/ui/XpBadge";
 import { LevelXpBar, useProgressionSnapshot } from "@/features/progression";
 import { useWeeklyChallenge } from "@/hooks/queries/useChallenges";
 import {
@@ -213,11 +214,7 @@ export default function ProgressTabRoute() {
                   {challenge?.title ?? "Loading challenge…"}
                 </Text>
               </View>
-              <View style={styles.reward}>
-                <Text style={styles.rewardText}>
-                  +{challenge?.xpReward ?? 0} XP
-                </Text>
-              </View>
+              <XpBadge label={challenge?.xpReward ?? 0} />
             </View>
             <View style={styles.challengeTrack}>
               <View
@@ -529,19 +526,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "800",
     marginTop: 4,
-  },
-  reward: {
-    borderRadius: 99,
-    backgroundColor: XP_COLORS.bg,
-    borderWidth: 1,
-    borderColor: XP_COLORS.border,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-  },
-  rewardText: {
-    color: XP_COLORS.text,
-    fontSize: 10,
-    fontWeight: "700",
   },
   challengeTrack: {
     height: 8,
