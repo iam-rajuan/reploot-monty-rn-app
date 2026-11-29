@@ -24,14 +24,14 @@ function AuthGuard() {
 }
 
 export default function RootLayout() {
-  // Reploot uses only Montserrat for primary page titles and Inter for all
-  // other user-visible text. Every face used by the type system loads here.
+  // Bundled Inter and Montserrat wordmark faces load here. Page titles use
+  // the platform heavy system face and need no font asset.
   const [fontsLoaded, fontError] = useFonts(fontAssets);
 
   useEffect(() => {
     if (fontError) {
       // Never fail silently: a missing face would break the two-font policy.
-      console.error("[typography] Failed to load Inter/Montserrat fonts", fontError);
+      console.error("[typography] Failed to load bundled typography fonts", fontError);
     }
     if (fontsLoaded || fontError) {
       SplashScreen.hideAsync().catch(() => {});

@@ -172,15 +172,9 @@ const styles = StyleSheet.create({
     ...typography.pageTitleHero,
     color: "#FFFFFF",
     textAlign: "center",
-    textShadowColor: "rgba(0, 0, 0, 0.95)",
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 10,
   },
   titleLineAccent: {
     color: "#00F2FE",
-    textShadowColor: "rgba(0, 242, 254, 0.65)",
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 14,
   },
   subtitleWrapper: {
     flexDirection: "row",

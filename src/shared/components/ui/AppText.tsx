@@ -7,12 +7,10 @@ import { colors } from "@/theme/colors";
 /**
  * Semantic text component.
  *
- * Reploot uses only Montserrat for primary page titles and Inter for all
- * other user-visible text. No additional text font families may be
- * introduced in current or future features.
+ * Reploot uses the platform heavy system face for primary page titles,
+ * Montserrat for wordmarks, and Inter for all other visible text.
  *
- * The default variant is `body` (Inter). Montserrat is only used when you
- * explicitly ask for a `pageTitle*` variant.
+ * The default variant is `body` (Inter). `pageTitle*` uses system heavy.
  */
 
 export type TextColor =

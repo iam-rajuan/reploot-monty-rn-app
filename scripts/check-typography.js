@@ -2,15 +2,14 @@
 /**
  * Typography policy check: `npm run lint:typography`
  *
- * Reploot uses only Montserrat for primary page titles and Inter for all
- * other user-visible text. No additional text font families may be
- * introduced in current or future features.
+ * Reploot uses system heavy for page titles, Montserrat for wordmarks, and
+ * Inter for all other visible text.
  *
  * Fails when a file in app/ or src/:
  *   1. sets `fontFamily` anywhere outside the typography system
  *   2. imports `Text` / `TextInput` straight from "react-native"
  *   3. uses italic text (no italic faces are loaded)
- *   4. names a Montserrat face outside the page-title roles
+ *   4. names a Montserrat face outside the typography system
  * Warns (without failing) about font sizes that are not on the type scale.
  */
 const fs = require("fs");
@@ -54,9 +53,9 @@ const RULES = [
     message: "Italic is not part of the type system (no italic faces are loaded).",
   },
   {
-    id: "montserrat-outside-page-title",
+    id: "montserrat-outside-typography",
     test: (line) => /Montserrat_\d/.test(line) || /fontFamilies\.montserrat/.test(line),
-    message: "Montserrat is reserved for typography.pageTitle* roles.",
+    message: "Montserrat is reserved for typography brand-wordmark roles.",
   },
 ];
 
@@ -112,4 +111,4 @@ if (errors.length) {
   console.error("\nSee src/theme/typography.ts for the approved roles.");
   process.exit(1);
 }
-console.log("Typography policy check passed: Montserrat (page titles) + Inter (everything else) only.");
+console.log("Typography policy check passed: system heavy (page titles), Montserrat (wordmarks), Inter (everything else).");

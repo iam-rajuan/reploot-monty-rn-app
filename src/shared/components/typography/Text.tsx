@@ -1,22 +1,20 @@
 /**
  * Drop-in replacements for React Native's `Text` and `TextInput`.
  *
- * Reploot uses only Montserrat for primary page titles and Inter for all
- * other user-visible text. No additional text font families may be
- * introduced in current or future features.
+ * Reploot uses the platform heavy system face for primary page titles,
+ * Montserrat for wordmarks, and Inter for all other visible text.
  *
  * Always import `Text` / `TextInput` from "@/shared/components/typography",
  * never from "react-native" (`npm run lint:typography` checks this).
  *
  * What these primitives guarantee:
  * - Text with no font settings renders in Inter Regular, not the system font.
- * - `fontWeight` is mapped to a loaded Inter face (or Montserrat inside a page
- *   title) and then removed, so no platform ever synthesizes a fake bold.
- * - Any `fontFamily` that is not a registered Inter/Montserrat face is
+ * - `fontWeight` is mapped to a supported Inter, Montserrat, or system face.
+ * - Any `fontFamily` that is not registered by the typography system is
  *   ignored (with a dev warning), so a third font can never appear.
  * - Italic is not part of the type system and is removed for the same reason.
  * - Nested `<Text>` keeps its parent's family, so a highlighted word inside a
- *   page title stays in Montserrat.
+ *   page title stays in the heavy system face.
  * - Text still scales with the OS accessibility setting, capped so it does
  *   not break fixed-size controls. Pass `maxFontSizeMultiplier` to change it.
  */
@@ -36,7 +34,7 @@ import {
 
 /** Default cap for OS text scaling on body text. */
 export const DEFAULT_MAX_FONT_SIZE_MULTIPLIER = 1.3;
-/** Montserrat titles are already large, so they scale less. */
+/** Primary page titles are already large, so they scale less. */
 const TITLE_MAX_FONT_SIZE_MULTIPLIER = 1.2;
 
 const FontFamilyContext = createContext<FontFamilyName | null>(null);
@@ -87,6 +85,7 @@ const resolveFontStyle = (
     style: {
       ...rest,
       fontFamily: resolveFontFamily(family, fontWeight, approved ? (fontFamily as string) : undefined),
+      ...(family === "systemHeavy" ? { fontWeight: "900" as const } : null),
     },
     family,
   };
@@ -99,7 +98,7 @@ export function Text({ style, maxFontSizeMultiplier, ...props }: TextProps) {
   const { style: resolved, family } = resolveFontStyle(style, inherited);
   const multiplier =
     maxFontSizeMultiplier ??
-    (family === "montserrat" ? TITLE_MAX_FONT_SIZE_MULTIPLIER : DEFAULT_MAX_FONT_SIZE_MULTIPLIER);
+    (family === "systemHeavy" ? TITLE_MAX_FONT_SIZE_MULTIPLIER : DEFAULT_MAX_FONT_SIZE_MULTIPLIER);
 
   const element = <RNText {...props} style={resolved} maxFontSizeMultiplier={multiplier} />;
   if (family === inherited) return element;

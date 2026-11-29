@@ -4,9 +4,8 @@ import { fontFamilies } from "./fonts";
 /**
  * REPLOOT TYPOGRAPHY SYSTEM
  *
- * Reploot uses only Montserrat for primary page titles and Inter for all
- * other user-visible text. No additional text font families may be
- * introduced in current or future features.
+ * Reploot uses the platform heavy system face for primary page titles,
+ * Montserrat for brand wordmarks, and Inter for all other visible text.
  *
  * How to use it
  * - Pick the role that matches the element's purpose, not its look.
@@ -14,15 +13,15 @@ import { fontFamilies } from "./fonts";
  * - Elements with the same role must look the same on every screen. Change
  *   only color, alignment and spacing per screen, never size, weight,
  *   tracking or case.
- * - `pageTitle*` roles (Montserrat) are only for the one title that
+ * - `pageTitle*` roles (system heavy) are only for the one title that
  *   identifies the whole screen. Section and card headings use Inter roles.
  * - If a new design needs a new kind of text, add a role here with Inter
- *   (or Montserrat for a page title). Never add another font.
+ *   (or system heavy for a page title). Never add another font.
  *
  * Type scale (px): 8 · 9 · 10 · 11 · 12 · 13 · 14 · 16 · 18 · 20 · 22 · 24 · 28 · 32 · 40 · 48
  * New sizes should come from this scale.
  *
- * Loaded weights: Inter 400 / 500 / 600 / 700 / 800, Montserrat 800.
+ * Supported weights: Inter 400–800, system heavy 900, Montserrat 800.
  *
  * Alignment: roles do not set `textAlign`, so text follows its layout's
  * start edge. Center a title only where the layout itself is centered (for
@@ -31,47 +30,36 @@ import { fontFamilies } from "./fonts";
 
 const inter = fontFamilies.inter;
 const montserrat = fontFamilies.montserrat;
+const systemHeavy = fontFamilies.systemHeavy;
 
 export const typography = {
-  // ── Primary page titles (Montserrat) ───────────────────────────────────────
+  // ── Primary page titles (platform system heavy, no glow) ──────────────────
   /** The main title of a standard screen ("NUTRITION", "YOUR WORKOUTS"). */
   pageTitle: {
-    fontFamily: montserrat[800],
-    fontWeight: "800",
+    fontFamily: systemHeavy[900],
+    fontWeight: "900",
     fontSize: 28,
     lineHeight: 34,
     letterSpacing: 0,
     textTransform: "uppercase",
-    // Signature soft indigo glow on every page title.
-    textShadowColor: "rgba(165,180,252,0.75)",
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 10,
   },
   /** Page title on full-bleed hero screens (auth, onboarding). */
   pageTitleHero: {
-    fontFamily: montserrat[800],
-    fontWeight: "800",
+    fontFamily: systemHeavy[900],
+    fontWeight: "900",
     fontSize: 36,
     lineHeight: 42,
     letterSpacing: 0,
     textTransform: "uppercase",
-    // Signature soft indigo glow on every page title.
-    textShadowColor: "rgba(165,180,252,0.75)",
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 10,
   },
   /** Page title shown inside a compact top app bar (chat, camera, header bar). */
   pageTitleCompact: {
-    fontFamily: montserrat[800],
-    fontWeight: "800",
+    fontFamily: systemHeavy[900],
+    fontWeight: "900",
     fontSize: 16,
     lineHeight: 22,
     letterSpacing: 0.5,
     textTransform: "uppercase",
-    // Signature soft indigo glow on every page title.
-    textShadowColor: "rgba(165,180,252,0.75)",
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 10,
   },
   /** Brand identity wordmark for the app logo ("REPLOOT"). */
   brandLogo: {
@@ -280,5 +268,5 @@ export const typography = {
 
 export type TypographyVariant = keyof typeof typography;
 
-/** Roles that render in Montserrat. Use them only for primary page titles. */
+/** Roles that render in the platform heavy system face. */
 export const pageTitleVariants = ["pageTitle", "pageTitleHero", "pageTitleCompact"] as const;

@@ -2,14 +2,13 @@
  * REPLOOT FONT REGISTRY — single source of truth for every text font face.
  *
  * ┌──────────────────────────────────────────────────────────────────────────┐
- * │ Reploot uses only Montserrat for primary page titles and Inter for all   │
- * │ other user-visible text. No additional text font families may be         │
- * │ introduced in current or future features.                                │
+ * │ Reploot uses the platform heavy system face for primary page titles,     │
+ * │ Montserrat for brand wordmarks, and Inter for all other visible text.    │
  * └──────────────────────────────────────────────────────────────────────────┘
  *
  * Rules
- * - Montserrat is reserved for the primary title that identifies a screen
- *   (`typography.pageTitle*` roles). Never use it for section or card titles.
+ * - The platform heavy system face is reserved for `typography.pageTitle*`.
+ * - Montserrat is reserved for the REPLOOT brand wordmark.
  * - Inter is used for everything else, including numbers and metrics.
  * - Only the faces listed below are bundled and loaded. Each face is a real,
  *   static font file, so no weight is ever synthesized. To use a new weight,
@@ -26,7 +25,13 @@ import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
 import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
 import { Inter_800ExtraBold } from "@expo-google-fonts/inter/800ExtraBold";
 import { Montserrat_800ExtraBold } from "@expo-google-fonts/montserrat/800ExtraBold";
-import type { TextStyle } from "react-native";
+import { Platform, type TextStyle } from "react-native";
+
+const systemHeavyFace = Platform.select({
+  android: "sans-serif-black",
+  ios: "System",
+  default: "system-ui",
+});
 
 /** Loaded weights per family. These keys are the only valid weights. */
 export const fontFamilies = {
@@ -39,6 +44,9 @@ export const fontFamilies = {
   },
   montserrat: {
     800: "Montserrat_800ExtraBold",
+  },
+  systemHeavy: {
+    900: systemHeavyFace,
   },
 } as const;
 
@@ -56,12 +64,14 @@ export const fontAssets = {
 
 const montserratFaces = new Set<string>(Object.values(fontFamilies.montserrat));
 const interFaces = new Set<string>(Object.values(fontFamilies.inter));
+const systemHeavyFaces = new Set<string>(Object.values(fontFamilies.systemHeavy));
 
 /** Returns the family a registered face belongs to, or null for any other string. */
 export const getApprovedFamily = (fontFamily: unknown): FontFamilyName | null => {
   if (typeof fontFamily !== "string") return null;
   if (montserratFaces.has(fontFamily)) return "montserrat";
   if (interFaces.has(fontFamily)) return "inter";
+  if (systemHeavyFaces.has(fontFamily)) return "systemHeavy";
   return null;
 };
 

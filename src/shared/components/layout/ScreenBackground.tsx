@@ -1,7 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import Svg, { Line } from "react-native-svg";
 
 /**
  * The app-wide page background (the Home screen look).
@@ -20,11 +19,6 @@ const BASE_GRADIENT = {
 } as const;
 const TOP_GLOW = ["rgba(91, 124, 255, 0.13)", "rgba(91, 124, 255, 0)"] as const;
 const BOTTOM_TINT = ["rgba(25, 179, 184, 0)", "rgba(25, 179, 184, 0.045)"] as const;
-const DIAGONAL_LINES = [
-  { x1: 420, y1: -20, x2: -40, y2: 440, stroke: "rgba(147, 164, 255, 0.045)" },
-  { x1: 460, y1: 260, x2: -40, y2: 760, stroke: "rgba(78, 143, 255, 0.035)" },
-  { x1: 480, y1: 560, x2: -40, y2: 1080, stroke: "rgba(48, 211, 195, 0.03)" },
-] as const;
 
 export const ScreenBackground = () => (
   <View style={styles.fill} pointerEvents="none">
@@ -47,11 +41,6 @@ export const ScreenBackground = () => (
       end={{ x: 0, y: 1 }}
       style={StyleSheet.absoluteFill}
     />
-    <Svg style={styles.lines} pointerEvents="none">
-      {DIAGONAL_LINES.map((line) => (
-        <Line key={line.y1} {...line} strokeWidth={1} />
-      ))}
-    </Svg>
   </View>
 );
 
@@ -60,9 +49,5 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     overflow: "hidden",
     backgroundColor: SCREEN_BACKGROUND_COLOR,
-  },
-  lines: {
-    ...StyleSheet.absoluteFill,
-    overflow: "hidden",
   },
 });
