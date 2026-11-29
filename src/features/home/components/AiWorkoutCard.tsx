@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { XpBadge } from "@/shared/components/ui/XpBadge";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
@@ -8,6 +9,7 @@ import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/shared/components/typography";
 import { HORIZONTAL_PADDING } from "@/shared/utils/responsive";
 import { typography } from "@/theme/typography";
+import { XP_COLORS } from "@/theme/xp";
 
 const BUTTON_GRADIENT = ["#38BDF8", "#0EA5E9", "#0284C7"] as const;
 const SHEEN = ["rgba(255,255,255,0.22)", "rgba(255,255,255,0)"] as const;
@@ -64,14 +66,7 @@ export const AiWorkoutCard = () => {
               <Text style={styles.badgeOutlineText}>420 KCAL</Text>
             </View>
           </View>
-          <View style={styles.badgeGreenOutline}>
-            <Image
-              source={require("../../../../assets/figma/ai-workout/xp.svg")}
-              style={styles.xpIcon}
-              contentFit="contain"
-            />
-            <Text style={styles.badgeGreenOutlineText}>+100 XP</Text>
-          </View>
+          <XpBadge label="+100 XP" />
         </View>
 
         {/* Workout Info */}
@@ -230,25 +225,6 @@ const styles = StyleSheet.create({
   badgeOutlineText: {
     ...typography.badge,
     color: "#EAF0FF",
-  },
-  badgeGreenOutline: {
-    backgroundColor: "rgba(46, 229, 197, 0.16)",
-    borderWidth: 1,
-    borderColor: "rgba(68, 234, 195, 0.3)",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  xpIcon: {
-    width: 9,
-    height: 12,
-  },
-  badgeGreenOutlineText: {
-    ...typography.badge,
-    color: "#3FDEC9",
   },
   workoutInfoBlock: {
     width: "100%",

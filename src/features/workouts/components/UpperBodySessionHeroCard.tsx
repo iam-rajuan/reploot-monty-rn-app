@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { XP_COLORS } from "@/theme/xp";
 import { Image, ImageSource } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -73,7 +74,7 @@ export const UpperBodySessionHeroCard: React.FC<
         {/* Left Badge: +500 XP (or right badge if only one) */}
         <View style={styles.xpBadge}>
           <View style={styles.xpStarCircle}>
-            <Star size={11} color="#FFFFFF" fill="#FFFFFF" />
+            <Star size={11} color={XP_COLORS.onSolid} fill={XP_COLORS.onSolid} />
           </View>
           <Text style={styles.xpBadgeText}>{xpBadge}</Text>
         </View>
@@ -153,10 +154,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: 16,
-    backgroundColor: "#6366F1",
-    shadowColor: "#6366F1",
+    backgroundColor: XP_COLORS.solid,
+    shadowColor: XP_COLORS.solid,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.5,
+    shadowOpacity: 0.4,
     shadowRadius: 8,
     elevation: 4,
   },
@@ -164,12 +165,12 @@ const styles = StyleSheet.create({
     width: 17,
     height: 17,
     borderRadius: 8.5,
-    backgroundColor: "rgba(255, 255, 255, 0.25)",
+    backgroundColor: "rgba(4,42,34,0.16)",
     alignItems: "center",
     justifyContent: "center",
   },
   xpBadgeText: {
-    color: "#FFFFFF",
+    color: XP_COLORS.onSolid,
     fontSize: 12,
     fontWeight: "700",
     letterSpacing: 0.6,

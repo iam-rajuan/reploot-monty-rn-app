@@ -2,6 +2,7 @@ import { useAppSelector } from "@/store/hooks";
 import * as Haptics from "expo-haptics";
 import { Image, ImageSource } from "expo-image";
 import { typography } from "@/theme/typography";
+import { XP_COLORS } from "@/theme/xp";
 
 const ACCENT = "#38BDF8";
 const ACCENT_SOFT = "#7DD3FC";
@@ -308,7 +309,7 @@ export const PushDayExerciseCard: React.FC<PushDayExerciseCardProps> =
                   </Text>
                 )}
                 <View style={styles.xpReward}>
-                  <Zap size={10} color={ACCENT_SOFT} fill={ACCENT_SOFT} />
+                  <Zap size={10} color={XP_COLORS.text} fill={XP_COLORS.text} />
                   <Text style={styles.xpRewardText}>{xpReward}</Text>
                 </View>
               </View>
@@ -962,12 +963,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 999,
-    backgroundColor: "rgba(56,189,248,0.10)",
+    backgroundColor: XP_COLORS.bg,
+    borderWidth: 1,
+    borderColor: XP_COLORS.border,
   },
   xpRewardText: {
     ...typography.badge,
     letterSpacing: 0.4,
-    color: ACCENT_SOFT,
+    color: XP_COLORS.text,
   },
   completedStatusRow: {
     flexDirection: "row",

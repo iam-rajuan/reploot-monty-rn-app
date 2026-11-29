@@ -17,6 +17,7 @@ import {
 import { Text } from "@/shared/components/typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { typography } from "@/theme/typography";
+import { XP_COLORS } from "@/theme/xp";
 import { ScreenBackground } from "@/shared/components/layout/ScreenBackground";
 
 // One accent for the whole page.
@@ -368,7 +369,7 @@ const styles = StyleSheet.create({
   },
   xpText: {
     ...typography.badge,
-    color: ACCENT_SOFT,
+    color: XP_COLORS.text,
   },
   progressBlock: {
     gap: 8,

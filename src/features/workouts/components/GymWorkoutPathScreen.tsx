@@ -32,6 +32,7 @@ import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { GenericWorkoutDetailScreen } from "./GenericWorkoutDetailScreen";
 import { WorkoutLibraryScreen } from "./WorkoutLibraryScreen";
 import { typography } from "@/theme/typography";
+import { XP_COLORS } from "@/theme/xp";
 import { ScreenBackground } from "@/shared/components/layout/ScreenBackground";
 
 const { width } = Dimensions.get("window");
@@ -497,13 +498,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: CARD_ACCENT_BACKGROUND,
+    backgroundColor: XP_COLORS.bg,
     borderWidth: 1,
-    borderColor: CARD_ACCENT_BORDER,
+    borderColor: XP_COLORS.border,
   },
   tagText: {
     ...typography.badge,
-    color: CARD_ACCENT_SOFT,
+    color: XP_COLORS.text,
   },
   cardBottom: {
     gap: 5,

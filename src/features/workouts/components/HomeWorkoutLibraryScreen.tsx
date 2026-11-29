@@ -36,6 +36,7 @@ import {
   HomeWorkoutSessionItem,
 } from "../data/homeWorkoutLibraryData";
 import { typography } from "@/theme/typography";
+import { XP_COLORS } from "@/theme/xp";
 import { LevelXpBar } from "@/features/progression";
 import { ScreenBackground } from "@/shared/components/layout/ScreenBackground";
 
@@ -247,7 +248,7 @@ export const HomeWorkoutLibraryScreen: React.FC<
                   {challenge.title}
                 </Text>
                 <View style={styles.xpChip}>
-                  <Zap size={10} color={ACCENT_SOFT} fill={ACCENT_SOFT} />
+                  <Zap size={10} color={XP_COLORS.text} fill={XP_COLORS.text} />
                   <Text style={styles.xpChipText}>{challenge.xp}</Text>
                 </View>
               </View>
@@ -363,13 +364,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: "rgba(56,189,248,0.10)",
+    backgroundColor: XP_COLORS.bg,
     borderWidth: 1,
-    borderColor: "rgba(56,189,248,0.25)",
+    borderColor: XP_COLORS.border,
   },
   pillText: {
     ...typography.badge,
-    color: ACCENT_SOFT,
+    color: XP_COLORS.text,
   },
   grid: {
     flexDirection: "row",
@@ -505,11 +506,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: "rgba(56,189,248,0.10)",
+    backgroundColor: XP_COLORS.bg,
+    borderWidth: 1,
+    borderColor: XP_COLORS.border,
   },
   xpChipText: {
     ...typography.badge,
-    color: ACCENT_SOFT,
+    color: XP_COLORS.text,
   },
 
   // Session cards

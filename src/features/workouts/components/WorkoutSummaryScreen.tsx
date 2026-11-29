@@ -41,6 +41,7 @@ import Svg, {
 } from "react-native-svg";
 import { WorkoutExerciseItem } from "../data/workoutPathDetailData";
 import { typography } from "@/theme/typography";
+import { XP_COLORS } from "@/theme/xp";
 import { ScreenBackground } from "@/shared/components/layout/ScreenBackground";
 
 // One accent for the whole page.
@@ -342,7 +343,7 @@ export const WorkoutSummaryScreen: React.FC<WorkoutSummaryScreenProps> = ({
               <Text style={styles.dialLabel}>SCORE</Text>
               <Text style={styles.scoreNumberLarge}>{score}</Text>
               <View style={styles.xpPill}>
-                <Zap size={11} color="#FFFFFF" fill="#FFFFFF" />
+                <Zap size={11} color={XP_COLORS.onSolid} fill={XP_COLORS.onSolid} />
                 <Text style={styles.xpPillText}>+{xpEarned} XP</Text>
               </View>
             </View>
@@ -641,11 +642,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: "#0EA5E9",
+    backgroundColor: XP_COLORS.solid,
   },
   xpPillText: {
     ...typography.badge,
-    color: "#FFFFFF",
+    color: XP_COLORS.onSolid,
   },
   tierRow: {
     flexDirection: "row",

@@ -33,6 +33,7 @@ import {
 import { Text } from "@/shared/components/typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { typography } from "@/theme/typography";
+import { XP_COLORS } from "@/theme/xp";
 import { ScreenBackground } from "@/shared/components/layout/ScreenBackground";
 
 const MOTIVATION = [
@@ -531,14 +532,14 @@ const styles = StyleSheet.create({
   },
   reward: {
     borderRadius: 99,
-    backgroundColor: "rgba(255,182,140,0.15)",
+    backgroundColor: XP_COLORS.bg,
     borderWidth: 1,
-    borderColor: "rgba(255,182,140,0.30)",
+    borderColor: XP_COLORS.border,
     paddingHorizontal: 9,
     paddingVertical: 5,
   },
   rewardText: {
-    color: "#FFB68C",
+    color: XP_COLORS.text,
     fontSize: 10,
     fontWeight: "700",
   },

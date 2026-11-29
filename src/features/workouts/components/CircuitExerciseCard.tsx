@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { XP_COLORS } from "@/theme/xp";
 import { Image } from "expo-image";
 import { Play } from "lucide-react-native";
 import React from "react";
@@ -133,16 +134,16 @@ const styles = StyleSheet.create({
   },
   xpPill: {
     alignSelf: "flex-start",
-    backgroundColor: "rgba(68, 234, 195, 0.15)",
+    backgroundColor: XP_COLORS.bg,
     borderWidth: 1,
-    borderColor: "rgba(68, 234, 195, 0.35)",
+    borderColor: XP_COLORS.border,
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 2.5,
     marginBottom: 5,
   },
   xpPillText: {
-    color: "#44EAC3",
+    color: XP_COLORS.text,
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 0.5,

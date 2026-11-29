@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { Text } from "@/shared/components/typography";
 import { typography } from "@/theme/typography";
+import { XP_COLORS } from "@/theme/xp";
 import { PUSH_DAY_DATA } from "../data/pushDayData";
 
 export interface PushDayHeroCardProps {
@@ -50,7 +51,7 @@ export const PushDayHeroCard: React.FC<PushDayHeroCardProps> = ({
       />
       {xpText && (
         <View style={styles.xpBadge}>
-          <Zap size={12} color="#FFFFFF" fill="#FFFFFF" />
+          <Zap size={12} color={XP_COLORS.onSolid} fill={XP_COLORS.onSolid} />
           <Text style={styles.xpBadgeText}>{xpText}</Text>
         </View>
       )}
@@ -98,14 +99,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: "#0EA5E9",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.25)",
+    backgroundColor: XP_COLORS.solid,
     zIndex: 2,
   },
   xpBadgeText: {
     ...typography.badge,
-    color: "#FFFFFF",
+    color: XP_COLORS.onSolid,
   },
   heroBottomBadgesRow: {
     position: "absolute",
