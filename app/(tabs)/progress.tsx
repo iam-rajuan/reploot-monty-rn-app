@@ -86,49 +86,62 @@ export default function ProgressTabRoute() {
         <Text style={styles.title}>LEVEL UP</Text>
         <View style={styles.workoutCard}>
           <LinearGradient
-            colors={["rgba(99,102,241,0.30)", "rgba(34,211,238,0.10)"]}
+            colors={["rgba(56,189,248,0.14)", "rgba(99,102,241,0.10)", "rgba(255,255,255,0.02)"]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={StyleSheet.absoluteFill}
+            pointerEvents="none"
           />
-          <View style={styles.workoutTop}>
-            <View style={styles.levelRow}>
+
+          <View style={styles.cardHeader}>
+            <View style={styles.cardHeaderLeft}>
               <View style={styles.levelIcon}>
-                <Zap size={18} color="#C5C0FF" />
+                <Zap size={14} color="#38BDF8" strokeWidth={2.6} />
               </View>
-              <View>
-                <Text style={styles.label}>CURRENT LEVEL</Text>
-                <Text style={styles.level}>
-                  {xp ? "Level " + xp.currentLevel : "Level —"}
-                </Text>
-                <Text style={[styles.tier, { color: progression.tier.color }]}>
-                  {progression.tier.displayName.toUpperCase()} TIER
-                </Text>
-              </View>
+              <Text style={styles.cardKicker}>CURRENT LEVEL</Text>
             </View>
-            <View style={styles.streak}>
-              <Flame size={18} color="#FFB68C" fill="#FFB68C" />
-              <Text style={styles.streakValue}>{xp?.dayStreak ?? "—"}</Text>
-              <Text style={styles.streakText}>DAY{"\n"}STREAK</Text>
+            <View style={styles.tierPill}>
+              <Medal size={11} color="#7DD3FC" strokeWidth={2.4} />
+              <Text style={styles.tierPillText}>
+                {progression.tier.displayName.toUpperCase()}
+              </Text>
             </View>
           </View>
+
+          <View style={styles.levelRow}>
+            <View style={styles.levelCopy}>
+              <Text style={styles.level} numberOfLines={1} adjustsFontSizeToFit>
+                {xp ? "Level " + xp.currentLevel : "Level —"}
+              </Text>
+              <Text style={styles.levelSub}>Keep training to level up</Text>
+            </View>
+            <View style={styles.streak}>
+              <Flame size={16} color="#FFB68C" fill="#FFB68C" />
+              <View>
+                <Text style={styles.streakValue}>{xp?.dayStreak ?? "—"}</Text>
+                <Text style={styles.streakText}>DAY STREAK</Text>
+              </View>
+            </View>
+          </View>
+
           <View style={styles.xpSection}>
             <View style={styles.xpHeading}>
               <Text style={styles.label}>WORKOUT XP</Text>
               <Text style={styles.xpValue}>
-                {xp
-                  ? format(xp.currentXP) +
-                    " / " +
-                    format(xp.nextLevelXP) +
-                    " XP"
-                  : "Loading…"}
+                {xp ? (
+                  <>
+                    {format(xp.currentXP)}
+                    <Text style={styles.xpTotal}> / {format(xp.nextLevelXP)} XP</Text>
+                  </>
+                ) : (
+                  "Loading…"
+                )}
               </Text>
             </View>
             <LevelXpBar percent={xpRatio * 100} />
             <Text style={styles.xpRemaining}>
               {xp
-                ? format(Math.max(0, xp.nextLevelXP - xp.currentXP)) +
-                  " XP TO NEXT LEVEL"
+                ? format(Math.max(0, xp.nextLevelXP - xp.currentXP)) + " XP to next level"
                 : " "}
             </Text>
           </View>
@@ -167,7 +180,7 @@ export default function ProgressTabRoute() {
                 <Trophy size={15} color="#C5C0FF" />
                 <Text style={styles.personalLabel}>PERSONAL RECORD</Text>
               </View>
-              <Text style={styles.statTitle} numberOfLines={1}>
+              <Text style={styles.statTitle} numberOfLines={2}>
                 {record?.exerciseName ?? "No records yet"}
               </Text>
               {record ? (
@@ -270,86 +283,132 @@ const styles = StyleSheet.create({
     ...typography.pageTitle,
     color: "#F6F8FF",
   },
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  cardHeaderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  cardKicker: {
+    ...typography.overline,
+    color: "#CBD5E1",
+  },
+  tierPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: "rgba(56,189,248,0.10)",
+    borderWidth: 1,
+    borderColor: "rgba(56,189,248,0.28)",
+  },
+  tierPillText: {
+    ...typography.badge,
+    color: "#7DD3FC",
+  },
+  levelCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  levelSub: {
+    ...typography.caption,
+    color: "#7C8BA1",
+  },
+  xpTotal: {
+    ...typography.badge,
+    color: "#7C8BA1",
+  },
   workoutCard: {
     overflow: "hidden",
-    borderRadius: 32,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: "rgba(197,192,255,0.30)",
-    backgroundColor: "rgba(255,255,255,0.05)",
-    padding: 24,
+    borderColor: "rgba(56,189,248,0.22)",
+    backgroundColor: "#111A25",
+    padding: 18,
+    gap: 16,
   },
   workoutTop: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  levelRow: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
+  levelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
   levelIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 16,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(197,192,255,0.20)",
+    backgroundColor: "rgba(56,189,248,0.10)",
     borderWidth: 1,
-    borderColor: "rgba(197,192,255,0.24)",
+    borderColor: "rgba(56,189,248,0.22)",
   },
   label: {
-    color: "rgba(255,255,255,0.72)",
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1,
+    ...typography.overline,
+    color: "#94A3B8",
   },
   level: {
-    color: "#FFF",
-    fontSize: 28,
-    lineHeight: 32,
-    fontWeight: "800",
-    letterSpacing: -0.8,
-    marginTop: 2,
+    ...typography.metricLarge,
+    color: "#F8FAFC",
   },
   tier: {
-    fontSize: 9,
-    lineHeight: 13,
-    fontWeight: "700",
-    letterSpacing: 0.8,
-    marginTop: 3,
+    ...typography.badge,
+    color: "#7DD3FC",
   },
-  streak: { flexDirection: "row", alignItems: "center", gap: 5 },
+  streak: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 16,
+    backgroundColor: "rgba(255,182,140,0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(255,182,140,0.22)",
+  },
   streakValue: {
+    ...typography.metric,
+    fontSize: 20,
+    lineHeight: 22,
     color: "#FFB68C",
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: "800",
   },
   streakText: {
-    color: "#C8C4D8",
-    fontSize: 9,
-    lineHeight: 12,
-    fontWeight: "700",
+    ...typography.microTag,
     letterSpacing: 0.6,
+    color: "#C8C4D8",
   },
-  xpSection: { marginTop: 26 },
+  xpSection: {
+    gap: 8,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(148,163,184,0.10)",
+  },
   xpHeading: {
     flexDirection: "row",
     alignItems: "baseline",
     justifyContent: "space-between",
     gap: 12,
-    marginBottom: 9,
   },
   xpValue: {
-    color: "#C5C0FF",
-    fontSize: 12,
-    fontWeight: "700",
+    ...typography.badge,
+    color: "#F8FAFC",
+    fontVariant: ["tabular-nums"],
     flexShrink: 1,
     textAlign: "right",
   },
   xpRemaining: {
-    color: "#C5C0FF",
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 0.8,
-    marginTop: 10,
+    ...typography.caption,
+    color: "#7DD3FC",
   },
   motivation: {
     minHeight: 62,
@@ -373,11 +432,11 @@ const styles = StyleSheet.create({
   },
   competitionCard: {
     overflow: "hidden",
-    borderRadius: 32,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: "rgba(255,182,140,0.30)",
     backgroundColor: "rgba(255,255,255,0.05)",
-    padding: 24,
+    padding: 18,
   },
   rankRow: {
     flexDirection: "row",
@@ -409,13 +468,13 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     backgroundColor: "rgba(255,255,255,0.10)",
-    marginVertical: 20,
+    marginVertical: 14,
   },
   statsRow: { flexDirection: "row", alignItems: "stretch" },
   stat: { flex: 1, minWidth: 0 },
   statDivider: {
     width: 1,
-    marginHorizontal: 16,
+    marginHorizontal: 12,
     backgroundColor: "rgba(255,255,255,0.10)",
   },
   statLabel: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -423,21 +482,21 @@ const styles = StyleSheet.create({
     color: "#C5C0FF",
     fontSize: 9,
     fontWeight: "700",
-    letterSpacing: 0.7,
+    letterSpacing: 0.3,
     flexShrink: 1,
   },
   challengeLabel: {
     color: "#FFB68C",
     fontSize: 9,
     fontWeight: "700",
-    letterSpacing: 0.7,
+    letterSpacing: 0.3,
   },
   statTitle: {
     color: "#FFF",
-    fontSize: 16,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 18,
     fontWeight: "800",
-    marginTop: 8,
+    marginTop: 6,
   },
   statSub: {
     color: "#C8C4D8",
@@ -450,11 +509,11 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 22,
     fontWeight: "800",
-    marginTop: 8,
+    marginTop: 6,
   },
   challenge: {
-    marginTop: 24,
-    paddingTop: 18,
+    marginTop: 16,
+    paddingTop: 14,
     borderTopWidth: 1,
     borderTopColor: "rgba(255,255,255,0.10)",
   },
@@ -513,7 +572,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    marginTop: 18,
+    marginTop: 8,
   },
   achievementsText: {
     color: "#C5C0FF",
