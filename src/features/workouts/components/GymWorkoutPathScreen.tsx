@@ -64,34 +64,32 @@ const SURFACE_WASH = [
   "rgba(255,255,255,0.02)",
 ] as const;
 
+/** Push-up: side view, straight arms pressing the body up off the floor. */
 const GymPushIcon = () => (
   <Svg width={23} height={23} viewBox="0 0 24 24" fill="none">
-    <Circle cx="12" cy="10" r="2" stroke={CARD_ACCENT} strokeWidth="1.7" />
+    {/* Head */}
+    <Circle cx="19" cy="8.4" r="1.8" stroke={CARD_ACCENT} strokeWidth="1.7" />
+    {/* Straight plank body: shoulders to feet */}
     <Path
-      d="M12 12.5v7M9 21l3-1.5 3 1.5M9.8 13.5 7 9V5.5M14.2 13.5 17 9V5.5"
-      stroke={CARD_ACCENT}
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <Line x1="3" y1="4" x2="21" y2="4" stroke={CARD_ACCENT} strokeWidth="1.7" />
-    <Line
-      x1="5"
-      y1="2.5"
-      x2="5"
-      y2="5.5"
+      d="M16.8 10.4 3.4 16.6"
       stroke={CARD_ACCENT}
       strokeWidth="1.7"
       strokeLinecap="round"
     />
-    <Line
-      x1="19"
-      y1="2.5"
-      x2="19"
-      y2="5.5"
+    {/* Straight arm pushing into the floor */}
+    <Path
+      d="M15.6 11v7"
       stroke={CARD_ACCENT}
       strokeWidth="1.7"
       strokeLinecap="round"
+    />
+    {/* Floor */}
+    <Path
+      d="M2 19.5h20"
+      stroke={CARD_ACCENT}
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      opacity={0.55}
     />
   </Svg>
 );
