@@ -12,7 +12,18 @@ import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ArrowRight, Check, Dumbbell, RefreshCw } from "lucide-react-native";
+import {
+  ArrowDownToLine,
+  ArrowRight,
+  ArrowUpFromLine,
+  BicepsFlexed,
+  Check,
+  Dumbbell,
+  Footprints,
+  PersonStanding,
+  RefreshCw,
+  type LucideIcon,
+} from "lucide-react-native";
 import React, {
   useCallback,
   useDeferredValue,
@@ -56,13 +67,17 @@ export interface GenericWorkoutDetailScreenProps {
   onSelectExercise?: (exerciseId: string) => void;
 }
 
-const WORKOUT_SPLIT_TABS = [
-  { id: "push", label: "PUSH DAY" },
-  { id: "pull", label: "PULL DAY" },
-  { id: "chest", label: "CHEST DAY" },
-  { id: "upper", label: "UPPER BODY" },
-  { id: "lower", label: "LOWER BODY" },
-  { id: "fullbody", label: "FULL BODY" },
+const WORKOUT_SPLIT_TABS: Array<{
+  id: string;
+  label: string;
+  Icon: LucideIcon;
+}> = [
+  { id: "push", label: "PUSH DAY", Icon: ArrowUpFromLine },
+  { id: "pull", label: "PULL DAY", Icon: ArrowDownToLine },
+  { id: "chest", label: "CHEST DAY", Icon: Dumbbell },
+  { id: "upper", label: "UPPER BODY", Icon: BicepsFlexed },
+  { id: "lower", label: "LOWER BODY", Icon: Footprints },
+  { id: "fullbody", label: "FULL BODY", Icon: PersonStanding },
 ];
 
 export const GenericWorkoutDetailScreen: React.FC<
@@ -279,6 +294,7 @@ export const GenericWorkoutDetailScreen: React.FC<
           >
             {WORKOUT_SPLIT_TABS.map((tab) => {
               const isActive = tab.id === selectedTabId;
+              const TabIcon = tab.Icon;
               return (
                 <TouchableOpacity
                   key={tab.id}
@@ -292,7 +308,7 @@ export const GenericWorkoutDetailScreen: React.FC<
                   accessibilityState={{ selected: isActive }}
                   accessibilityLabel={tab.label}
                 >
-                  <Dumbbell
+                  <TabIcon
                     size={12}
                     color={isActive ? ACCENT : "#64748B"}
                     strokeWidth={2.4}

@@ -1,6 +1,6 @@
 import { Image, ImageSource } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Clock, Flame, Zap } from "lucide-react-native";
+import { Clock, Flame } from "lucide-react-native";
 import React from "react";
 import {
   StyleProp,
@@ -9,8 +9,8 @@ import {
   ViewStyle,
 } from "react-native";
 import { Text } from "@/shared/components/typography";
+import { XpBadge } from "@/shared/components/ui/XpBadge";
 import { typography } from "@/theme/typography";
-import { XP_COLORS } from "@/theme/xp";
 import { PUSH_DAY_DATA } from "../data/pushDayData";
 
 export interface PushDayHeroCardProps {
@@ -50,10 +50,7 @@ export const PushDayHeroCard: React.FC<PushDayHeroCardProps> = ({
         pointerEvents="none"
       />
       {xpText && (
-        <View style={styles.xpBadge}>
-          <Zap size={12} color={XP_COLORS.onSolid} fill={XP_COLORS.onSolid} />
-          <Text style={styles.xpBadgeText}>{xpText}</Text>
-        </View>
+        <XpBadge label={xpText} size="sm" style={styles.xpBadge} />
       )}
       <View style={styles.heroBottomBadgesRow}>
         {durationText && (
@@ -93,18 +90,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 14,
     left: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: XP_COLORS.solid,
     zIndex: 2,
-  },
-  xpBadgeText: {
-    ...typography.badge,
-    color: XP_COLORS.onSolid,
   },
   heroBottomBadgesRow: {
     position: "absolute",
