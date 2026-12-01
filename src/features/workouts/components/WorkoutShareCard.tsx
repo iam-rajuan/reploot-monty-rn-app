@@ -5,7 +5,6 @@ import { StyleSheet, View } from "react-native";
 import Svg, {
   Circle,
   Defs,
-  Line,
   LinearGradient as SvgGradient,
   RadialGradient,
   Rect,
@@ -79,7 +78,7 @@ export interface WorkoutShareCardProps {
   tierLabel?: string;
 }
 
-/** Gradient, two soft glows and faint diagonal lines shared by every card. */
+/** Gradient and two soft glows shared by every card. */
 export function ShareCardBackground({ theme }: { theme: ShareCardTheme }) {
   const t = SHARE_CARD_THEMES[theme];
   return (
@@ -108,18 +107,6 @@ export function ShareCardBackground({ theme }: { theme: ShareCardTheme }) {
         </Defs>
         <Rect width="100%" height="100%" fill="url(#glowA)" />
         <Rect width="100%" height="100%" fill="url(#glowB)" />
-        {[0, 1, 2].map((i) => (
-          <Line
-            key={i}
-            x1={150 + i * 70}
-            y1={0}
-            x2={-30 + i * 70}
-            y2={SHARE_CARD_HEIGHT}
-            stroke="#FFFFFF"
-            strokeOpacity={0.035}
-            strokeWidth={1}
-          />
-        ))}
       </Svg>
     </>
   );
