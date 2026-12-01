@@ -21,6 +21,7 @@ const SURFACE_WASH = [
 const TEAL = "#2DD4BF";
 const MINT = "#99F6E4";
 const MEDAL: Record<number, string> = { 1: "#FFD166", 2: "#D5D9E2", 3: "#FFB68C" };
+const MEDAL_NAME: Record<number, string> = { 1: "GOLD", 2: "SILVER", 3: "BRONZE" };
 
 const BOARDS: { id: RankingContextId; label: string; Icon: typeof Dumbbell }[] = [
   { id: "gym", label: "GYM", Icon: Dumbbell },
@@ -43,6 +44,9 @@ export function AthleteRankingsCard({
   viewerBoards: Partial<Record<RankingContextId, AthleteBoardStanding>>;
   unit?: string;
 }) {
+  const ranks = Object.values(boards).map((b) => b!.rank);
+  const best = ranks.length ? Math.min(...ranks) : null;
+
   return (
     <View style={styles.card}>
       <LinearGradient
@@ -58,6 +62,14 @@ export function AthleteRankingsCard({
           <Trophy size={14} color={TEAL} strokeWidth={2.4} />
         </View>
         <Text style={styles.title}>RANKINGS</Text>
+        {best !== null ? (
+          <View style={styles.bestChip}>
+            <Text style={styles.bestLabel}>BEST</Text>
+            <Text style={[styles.bestValue, MEDAL[best] ? { color: MEDAL[best] } : null]}>
+              #{best}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.tiles}>
@@ -122,18 +134,31 @@ function BoardTile({
         />
       ) : null}
       {standing ? <View style={[styles.topLine, { backgroundColor: accent }]} /> : null}
+      <View style={styles.watermark} pointerEvents="none">
+        <Icon size={72} color="#FFFFFF" strokeWidth={1.6} />
+      </View>
 
       {/* Board label */}
       <View style={styles.tileHeader}>
         <View style={styles.boardLabelRow}>
-          <Icon size={13} color={standing ? "#7DD3FC" : "#475569"} strokeWidth={2.4} />
+          <View style={[styles.boardIcon, !standing && styles.boardIconEmpty]}>
+            <Icon size={12} color={standing ? "#7DD3FC" : "#475569"} strokeWidth={2.4} />
+          </View>
           <Text style={[styles.boardLabel, !standing && styles.muted]}>{label}</Text>
         </View>
+        {medal ? (
+          <View style={[styles.medalTag, { backgroundColor: `${medal}1F`, borderColor: `${medal}55` }]}>
+            <Text style={[styles.medalTagText, { color: medal }]}>
+              {MEDAL_NAME[standing!.rank]}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       {/* Rank + score */}
       {standing ? (
         <>
+          <Text style={styles.rankLabel}>RANK</Text>
           <Text style={[styles.rank, { color: medal ?? "#FFFFFF" }]}>
             <Text style={[styles.rankHash, { color: accent }]}>#</Text>
             {standing.rank}
@@ -145,6 +170,7 @@ function BoardTile({
         </>
       ) : (
         <>
+          <Text style={styles.rankLabel}>RANK</Text>
           <Text style={[styles.rank, styles.muted]}>—</Text>
           <Text style={[styles.score, styles.muted]}>Not ranked yet</Text>
         </>
@@ -153,16 +179,24 @@ function BoardTile({
       {/* Versus you */}
       <View style={styles.compare}>
         <Text style={styles.compareLabel}>VS YOU</Text>
-        {compare ? (
-          <View style={styles.compareValueRow}>
-            <compare.Icon size={12} color={compare.color} strokeWidth={2.6} />
-            <Text style={[styles.compareValue, { color: compare.color }]} numberOfLines={1}>
-              {compare.text}
-            </Text>
-          </View>
-        ) : (
-          <Text style={[styles.compareValue, styles.muted]}>—</Text>
-        )}
+        <View
+          style={[
+            styles.comparePill,
+            compare?.color === MINT ? styles.comparePillAhead : null,
+            !compare && styles.comparePillEmpty,
+          ]}
+        >
+          {compare ? (
+            <>
+              <compare.Icon size={12} color={compare.color} strokeWidth={2.6} />
+              <Text style={[styles.compareValue, { color: compare.color }]} numberOfLines={1}>
+                {compare.text}
+              </Text>
+            </>
+          ) : (
+            <Text style={[styles.compareValue, styles.muted]}>No comparison</Text>
+          )}
+        </View>
       </View>
     </View>
   );
@@ -180,6 +214,28 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   header: { flexDirection: "row", alignItems: "center", gap: 10 },
+  bestChip: {
+    marginLeft: "auto",
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: "rgba(45,212,191,0.10)",
+    borderWidth: 1,
+    borderColor: "rgba(45,212,191,0.26)",
+  },
+  bestLabel: {
+    ...typography.microTag,
+    color: "#94A3B8",
+    letterSpacing: 1,
+  },
+  bestValue: {
+    ...typography.badge,
+    color: MINT,
+    fontVariant: ["tabular-nums"],
+  },
   iconChip: {
     width: 30,
     height: 30,
@@ -227,7 +283,44 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  boardLabelRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  boardLabelRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  boardIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(56,189,248,0.10)",
+    borderWidth: 1,
+    borderColor: "rgba(56,189,248,0.24)",
+  },
+  boardIconEmpty: {
+    backgroundColor: "rgba(148,163,184,0.06)",
+    borderColor: "rgba(148,163,184,0.16)",
+  },
+  medalTag: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  medalTagText: {
+    ...typography.microTag,
+    letterSpacing: 0.8,
+  },
+  watermark: {
+    position: "absolute",
+    right: -14,
+    bottom: 34,
+    opacity: 0.04,
+    transform: [{ rotate: "-12deg" }],
+  },
+  rankLabel: {
+    ...typography.microTag,
+    color: "#64748B",
+    letterSpacing: 1.2,
+    marginTop: 12,
+  },
   boardLabel: {
     ...typography.overline,
     color: "#CBD5E1",
@@ -235,7 +328,6 @@ const styles = StyleSheet.create({
 
   rank: {
     ...typography.metricLarge,
-    marginTop: 8,
     fontVariant: ["tabular-nums"],
   },
   rankHash: {
@@ -264,7 +356,26 @@ const styles = StyleSheet.create({
     color: "#64748B",
     letterSpacing: 1,
   },
-  compareValueRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  comparePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 10,
+    backgroundColor: "rgba(148,163,184,0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(148,163,184,0.14)",
+  },
+  comparePillAhead: {
+    backgroundColor: "rgba(45,212,191,0.10)",
+    borderColor: "rgba(45,212,191,0.28)",
+  },
+  comparePillEmpty: {
+    backgroundColor: "transparent",
+    borderStyle: "dashed",
+  },
   compareValue: {
     ...typography.caption,
     fontWeight: "700",
