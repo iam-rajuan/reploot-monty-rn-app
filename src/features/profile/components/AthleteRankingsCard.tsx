@@ -3,7 +3,15 @@ import { Text } from "@/shared/components/typography";
 import { typography } from "@/theme/typography";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import { ChevronRight, Dumbbell, House, Trophy } from "lucide-react-native";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  ChevronRight,
+  Dumbbell,
+  Equal,
+  House,
+  Trophy,
+} from "lucide-react-native";
 import React from "react";
 import { Platform, StyleSheet, TouchableOpacity, View } from "react-native";
 
@@ -24,8 +32,8 @@ const BOARDS: { id: RankingContextId; label: string; Icon: typeof Dumbbell }[] =
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 /**
- * Public profile section: the athlete's standing on each board and how far
- * ahead of / behind the viewer they are.
+ * Public profile section: one tile per board with the athlete's rank, score
+ * and how they compare with the signed-in user.
  */
 export function AthleteRankingsCard({
   boards,
@@ -34,7 +42,7 @@ export function AthleteRankingsCard({
   onOpenBoard,
 }: {
   boards: Partial<Record<RankingContextId, AthleteBoardStanding>>;
-  /** The signed-in user's standing, for the comparison line. */
+  /** The signed-in user's standing, for the comparison strip. */
   viewerBoards: Partial<Record<RankingContextId, AthleteBoardStanding>>;
   unit?: string;
   onOpenBoard: (board: RankingContextId) => void;
@@ -63,69 +71,118 @@ export function AthleteRankingsCard({
         <Text style={styles.title}>RANKINGS</Text>
       </View>
 
-      <View style={styles.rows}>
-        {BOARDS.map(({ id, label, Icon }, i) => {
-          const standing = boards[id];
-          const viewer = viewerBoards[id];
-          const medal = standing ? MEDAL[standing.rank] : undefined;
-          const diff = standing && viewer ? standing.score - viewer.score : null;
-
-          return (
-            <TouchableOpacity
-              key={id}
-              activeOpacity={0.75}
-              disabled={!standing}
-              onPress={() => open(id)}
-              accessibilityRole="button"
-              accessibilityLabel={
-                standing
-                  ? `${label} board, rank ${standing.rank}, ${standing.score} ${unit}. Open ${label} ranking.`
-                  : `${label} board, not ranked`
-              }
-              style={[styles.row, i > 0 && styles.rowDivider]}
-            >
-              <View style={styles.boardIcon}>
-                <Icon size={15} color={standing ? "#7DD3FC" : "#475569"} strokeWidth={2.4} />
-              </View>
-
-              <View style={styles.rowBody}>
-                <Text style={styles.boardLabel}>{label} BOARD</Text>
-                {standing ? (
-                  <Text style={styles.score}>
-                    {fmt(standing.score)}
-                    <Text style={styles.scoreUnit}> {unit}</Text>
-                  </Text>
-                ) : (
-                  <Text style={styles.unranked}>Not ranked yet</Text>
-                )}
-                {diff !== null && diff !== 0 ? (
-                  <Text style={[styles.compare, diff > 0 ? styles.compareAhead : styles.compareBehind]}>
-                    {diff > 0
-                      ? `${fmt(diff)} ${unit} ahead of you`
-                      : `${fmt(-diff)} ${unit} behind you`}
-                  </Text>
-                ) : diff === 0 ? (
-                  <Text style={[styles.compare, styles.compareBehind]}>Level with you</Text>
-                ) : null}
-              </View>
-
-              {standing ? (
-                <View
-                  style={[
-                    styles.rankBadge,
-                    medal && { backgroundColor: `${medal}1F`, borderColor: `${medal}66` },
-                  ]}
-                >
-                  <Text style={styles.rankLabel}>RANK</Text>
-                  <Text style={[styles.rank, medal && { color: medal }]}>#{standing.rank}</Text>
-                </View>
-              ) : null}
-              {standing ? <ChevronRight size={16} color="#64748B" strokeWidth={2.4} /> : null}
-            </TouchableOpacity>
-          );
-        })}
+      <View style={styles.tiles}>
+        {BOARDS.map(({ id, label, Icon }) => (
+          <BoardTile
+            key={id}
+            label={label}
+            Icon={Icon}
+            standing={boards[id]}
+            viewer={viewerBoards[id]}
+            unit={unit}
+            onPress={() => open(id)}
+          />
+        ))}
       </View>
     </View>
+  );
+}
+
+function BoardTile({
+  label,
+  Icon,
+  standing,
+  viewer,
+  unit,
+  onPress,
+}: {
+  label: string;
+  Icon: typeof Dumbbell;
+  standing?: AthleteBoardStanding;
+  viewer?: AthleteBoardStanding;
+  unit: string;
+  onPress: () => void;
+}) {
+  const medal = standing ? MEDAL[standing.rank] : undefined;
+  const accent = medal ?? MINT;
+  const diff = standing && viewer ? standing.score - viewer.score : null;
+
+  const compare =
+    diff === null
+      ? null
+      : diff > 0
+        ? { Icon: ArrowUpRight, text: `${fmt(diff)} ahead`, color: MINT }
+        : diff < 0
+          ? { Icon: ArrowDownRight, text: `${fmt(-diff)} behind`, color: "#94A3B8" }
+          : { Icon: Equal, text: "Level with you", color: "#94A3B8" };
+
+  return (
+    <TouchableOpacity
+      activeOpacity={0.78}
+      disabled={!standing}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={
+        standing
+          ? `${label} board, rank ${standing.rank}, ${standing.score} ${unit}.${compare ? ` ${compare.text} you.` : ""} Open ${label} ranking.`
+          : `${label} board, not ranked`
+      }
+      style={[styles.tile, !standing && styles.tileEmpty]}
+    >
+      {standing ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[`${accent}1A`, `${accent}00`]}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 0.8 }}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
+      {standing ? <View style={[styles.topLine, { backgroundColor: accent }]} /> : null}
+
+      {/* Board label */}
+      <View style={styles.tileHeader}>
+        <View style={styles.boardLabelRow}>
+          <Icon size={13} color={standing ? "#7DD3FC" : "#475569"} strokeWidth={2.4} />
+          <Text style={[styles.boardLabel, !standing && styles.muted]}>{label}</Text>
+        </View>
+        {standing ? <ChevronRight size={14} color="#64748B" strokeWidth={2.4} /> : null}
+      </View>
+
+      {/* Rank + score */}
+      {standing ? (
+        <>
+          <Text style={[styles.rank, { color: medal ?? "#FFFFFF" }]}>
+            <Text style={[styles.rankHash, { color: accent }]}>#</Text>
+            {standing.rank}
+          </Text>
+          <Text style={styles.score}>
+            {fmt(standing.score)}
+            <Text style={styles.scoreUnit}> {unit}</Text>
+          </Text>
+        </>
+      ) : (
+        <>
+          <Text style={[styles.rank, styles.muted]}>—</Text>
+          <Text style={[styles.score, styles.muted]}>Not ranked yet</Text>
+        </>
+      )}
+
+      {/* Versus you */}
+      <View style={styles.compare}>
+        <Text style={styles.compareLabel}>VS YOU</Text>
+        {compare ? (
+          <View style={styles.compareValueRow}>
+            <compare.Icon size={12} color={compare.color} strokeWidth={2.6} />
+            <Text style={[styles.compareValue, { color: compare.color }]} numberOfLines={1}>
+              {compare.text}
+            </Text>
+          </View>
+        ) : (
+          <Text style={[styles.compareValue, styles.muted]}>—</Text>
+        )}
+      </View>
+    </TouchableOpacity>
   );
 }
 
@@ -136,7 +193,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(45,212,191,0.22)",
     padding: 16,
-    gap: 12,
+    gap: 14,
     marginBottom: 14,
     overflow: "hidden",
   },
@@ -155,79 +212,81 @@ const styles = StyleSheet.create({
     ...typography.sectionTitle,
     color: "#E5EEF8",
   },
-  rows: {
+
+  tiles: { flexDirection: "row", gap: 10 },
+  tile: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 14,
+    paddingTop: 14,
+    paddingBottom: 12,
     borderRadius: 18,
     backgroundColor: "rgba(5,10,18,0.45)",
     borderWidth: 1,
-    borderColor: "rgba(148,163,184,0.10)",
+    borderColor: "rgba(148,163,184,0.12)",
+    overflow: "hidden",
   },
-  row: {
+  tileEmpty: {
+    backgroundColor: "rgba(5,10,18,0.25)",
+    borderStyle: "dashed",
+    borderColor: "rgba(148,163,184,0.18)",
+  },
+  topLine: {
+    position: "absolute",
+    top: 0,
+    left: 18,
+    right: 18,
+    height: 2,
+    borderBottomLeftRadius: 2,
+    borderBottomRightRadius: 2,
+  },
+  tileHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
+    justifyContent: "space-between",
   },
-  rowDivider: {
-    borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.06)",
-  },
-  boardIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(56,189,248,0.10)",
-    borderWidth: 1,
-    borderColor: "rgba(56,189,248,0.22)",
-  },
-  rowBody: { flex: 1, minWidth: 0, gap: 1 },
+  boardLabelRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   boardLabel: {
     ...typography.overline,
-    color: "#94A3B8",
+    color: "#CBD5E1",
+  },
+
+  rank: {
+    ...typography.metricLarge,
+    marginTop: 8,
+    fontVariant: ["tabular-nums"],
+  },
+  rankHash: {
+    ...typography.metric,
   },
   score: {
-    ...typography.cardTitle,
-    fontSize: 16,
-    lineHeight: 20,
-    color: "#F8FAFC",
+    ...typography.bodySmall,
+    fontWeight: "700",
+    color: "#E2E8F0",
     fontVariant: ["tabular-nums"],
   },
   scoreUnit: {
     ...typography.badge,
     color: "#64748B",
   },
-  unranked: {
-    ...typography.bodySmall,
-    color: "#64748B",
-  },
+
   compare: {
-    ...typography.caption,
-    fontWeight: "600",
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.06)",
+    gap: 2,
   },
-  compareAhead: { color: MINT },
-  compareBehind: { color: "#94A3B8" },
-  rankBadge: {
-    minWidth: 52,
-    alignItems: "center",
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 12,
-    backgroundColor: "rgba(45,212,191,0.10)",
-    borderWidth: 1,
-    borderColor: "rgba(45,212,191,0.3)",
-  },
-  rankLabel: {
+  compareLabel: {
     ...typography.microTag,
-    color: "#94A3B8",
+    color: "#64748B",
     letterSpacing: 1,
   },
-  rank: {
-    ...typography.cardTitle,
-    fontSize: 16,
-    lineHeight: 20,
-    color: MINT,
-    fontVariant: ["tabular-nums"],
+  compareValueRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  compareValue: {
+    ...typography.caption,
+    fontWeight: "700",
+    flexShrink: 1,
   },
+  muted: { color: "#475569" },
 });
