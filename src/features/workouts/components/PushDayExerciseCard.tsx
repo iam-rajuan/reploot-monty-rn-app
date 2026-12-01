@@ -309,7 +309,11 @@ export const PushDayExerciseCard: React.FC<PushDayExerciseCardProps> =
                     {subtitle}
                   </Text>
                 )}
-                <XpBadge label={xpReward} size="sm" />
+                <XpBadge
+                  label={xpReward}
+                  size="sm"
+                  style={styles.exerciseXpBadge}
+                />
               </View>
             </View>
 
@@ -936,6 +940,7 @@ const styles = StyleSheet.create({
     ...typography.cardTitle,
     fontSize: 13,
     lineHeight: 17,
+    height: 34,
     letterSpacing: 0.2,
     color: "#F8FAFC",
     textTransform: "uppercase",
@@ -945,19 +950,29 @@ const styles = StyleSheet.create({
   },
   exerciseSubtitle: {
     ...typography.caption,
-    flexShrink: 1,
+    flex: 1,
+    minWidth: 0,
+    paddingRight: 76,
     color: "#8B9AB0",
   },
   exerciseMetaRow: {
+    position: "relative",
+    minHeight: 18,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+  },
+  exerciseXpBadge: {
+    position: "absolute",
+    right: 0,
+    top: 0,
   },
   completedStatusRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    flexShrink: 1,
+    flex: 1,
+    minWidth: 0,
+    paddingRight: 76,
   },
   completedDot: {
     width: 6,

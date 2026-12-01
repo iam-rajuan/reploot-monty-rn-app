@@ -26,7 +26,6 @@ import {
   Dimensions,
   Platform,
   ScrollView,
-  Share,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -41,6 +40,13 @@ import {
 } from "@/shared/utils/responsive";
 import { typography } from "@/theme/typography";
 import { ScreenBackground } from "@/shared/components/layout/ScreenBackground";
+import { ShareImageSheet } from "@/features/workouts/components/ShareImageSheet";
+import {
+  WeeklyReportShareCard,
+  WeeklyReportSummary,
+  WeeklyReportVariant,
+  formatMinutes,
+} from "@/features/workouts/components/WeeklyReportShareCard";
 
 const { width } = Dimensions.get("window");
 
@@ -333,13 +339,41 @@ const WEEK_DATA: Record<
   },
 };
 
+const SHARE_VARIANT: Record<WeekTab, WeeklyReportVariant> = {
+  THIS_WEEK: "this",
+  PREV_WEEK: "previous",
+  BEST_WEEK: "best",
+};
+
+const SHARE_HEADLINE: Record<WeekTab, string> = {
+  THIS_WEEK: "My week on REPLOOT",
+  PREV_WEEK: "Last week on REPLOOT",
+  BEST_WEEK: "My best week on REPLOOT",
+};
+
+/** Totals for one week, derived only from that week's days. */
+function summarizeWeek(days: DayData[], xp: number): WeeklyReportSummary {
+  const training = days.filter((d) => !d.isRest);
+  const totalMinutes = training.reduce((sum, d) => sum + d.minutes, 0);
+  const calories = training.reduce((sum, d) => sum + d.calories, 0);
+  const accuracy = training.length
+    ? Math.round(training.reduce((sum, d) => sum + d.accuracy, 0) / training.length)
+    : 0;
+  return { workouts: training.length, totalMinutes, calories, accuracy, xp };
+}
+
 export default function WeeklyProgressScreen() {
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<WeekTab>("THIS_WEEK");
   const [selectedDayIndex, setSelectedDayIndex] = useState<number>(3); // Thursday default
 
+  const [shareOpen, setShareOpen] = useState(false);
+
   const currentWeek = WEEK_DATA[activeTab];
   const selectedDay = currentWeek.days[selectedDayIndex] || currentWeek.days[3];
+  const summary = summarizeWeek(currentWeek.days, currentWeek.totalXp);
+  const shortRange = currentWeek.dateRange.replace(/,\s*\d{4}$/, "");
+  const shareText = `${SHARE_HEADLINE[activeTab]} (${shortRange}): +${summary.xp.toLocaleString("en-US")} XP, ${summary.workouts} workouts, ${formatMinutes(summary.totalMinutes)} training, ${summary.calories.toLocaleString("en-US")} kcal, ${summary.accuracy}% form. #Reploot #TrainSmarter`;
 
   const triggerHaptic = (
     style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light,
@@ -360,16 +394,9 @@ export default function WeeklyProgressScreen() {
     setSelectedDayIndex(index);
   };
 
-  const handleShare = async () => {
+  const handleShare = () => {
     triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
-    try {
-      await Share.share({
-        message: `⚡ REPLOOT Weekly Report: ${currentWeek.dateRange} — 5 Workouts Completed, 3h 35m Training Time, 1,980 kcal burned with 93% AI accuracy score! #Reploot #TrainSmarter`,
-        title: "Reploot Weekly Report",
-      });
-    } catch {
-      // dismissed
-    }
+    setShareOpen(true);
   };
 
   return (
@@ -527,8 +554,8 @@ export default function WeeklyProgressScreen() {
                 <Dumbbell size={14} color={ACCENT} strokeWidth={2.3} />
                 <Text style={styles.metricLabel}>WORKOUTS</Text>
               </View>
-              <Text style={styles.metricValue}>5 / 5</Text>
-              <Text style={styles.metricSub}>100% target</Text>
+              <Text style={styles.metricValue}>{summary.workouts} / 7</Text>
+              <Text style={styles.metricSub}>days active</Text>
             </View>
 
             <View style={styles.metricVerticalDivider} />
@@ -539,8 +566,12 @@ export default function WeeklyProgressScreen() {
                 <Clock size={14} color={ACCENT} strokeWidth={2.3} />
                 <Text style={styles.metricLabel}>DURATION</Text>
               </View>
-              <Text style={styles.metricValue}>3h 35m</Text>
-              <Text style={styles.metricSub}>43m avg</Text>
+              <Text style={styles.metricValue}>{formatMinutes(summary.totalMinutes)}</Text>
+              <Text style={styles.metricSub}>
+                {summary.workouts
+                  ? `${Math.round(summary.totalMinutes / summary.workouts)}m avg`
+                  : "—"}
+              </Text>
             </View>
           </View>
 
@@ -553,7 +584,7 @@ export default function WeeklyProgressScreen() {
                 <Flame size={14} color={ACCENT} strokeWidth={2.3} />
                 <Text style={styles.metricLabel}>ACTIVE BURN</Text>
               </View>
-              <Text style={styles.metricValue}>1,980</Text>
+              <Text style={styles.metricValue}>{summary.calories.toLocaleString("en-US")}</Text>
               <Text style={styles.metricSub}>kcal</Text>
             </View>
 
@@ -565,8 +596,10 @@ export default function WeeklyProgressScreen() {
                 <Activity size={14} color={ACCENT} strokeWidth={2.3} />
                 <Text style={styles.metricLabel}>ACCURACY</Text>
               </View>
-              <Text style={styles.metricValue}>93%</Text>
-              <Text style={styles.metricSub}>Optimal form</Text>
+              <Text style={styles.metricValue}>{summary.accuracy}%</Text>
+              <Text style={styles.metricSub}>
+                {summary.accuracy >= 90 ? "Optimal form" : "Solid form"}
+              </Text>
             </View>
           </View>
         </View>
@@ -928,6 +961,24 @@ export default function WeeklyProgressScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      <ShareImageSheet
+        visible={shareOpen}
+        onClose={() => setShareOpen(false)}
+        title="Your weekly report"
+        shareText={shareText}
+        filename={`reploot-weekly-report-${SHARE_VARIANT[activeTab]}`}
+        renderCard={(ref, theme) => (
+          <WeeklyReportShareCard
+            ref={ref}
+            theme={theme}
+            variant={SHARE_VARIANT[activeTab]}
+            dateLabel={shortRange}
+            days={currentWeek.days}
+            summary={summary}
+          />
+        )}
+      />
     </View>
   );
 }
