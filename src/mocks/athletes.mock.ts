@@ -41,8 +41,37 @@ export function buildMockAthleteProfile(userId: string): AthleteProfile | null {
   const bestScore = Math.max(...Object.values(boards).map((b) => b!.score));
   // Stronger competitors sit in higher tiers.
   const tier = tiers[Math.min(tiers.length - 1, Math.floor(bestScore / 20000))];
-  const unlocked = mockAchievements.filter((a) => a.isUnlocked);
-  const badgeCount = Math.max(1, Math.min(unlocked.length, 2 + (seed % unlocked.length)));
+  // #1 on any board is the showcase athlete: every achievement unlocked.
+  const isChampion = Object.values(boards).some((b) => b!.rank === 1);
+  const unlockCount = isChampion
+    ? mockAchievements.length
+    : Math.max(1, Math.min(mockAchievements.length - 1, 2 + (seed % 6)));
+  const achievements = mockAchievements.map((a, i) => {
+    if (isCurrentUser) return a;
+    if (i < unlockCount) {
+      const day = 1 + ((seed + i * 7) % 27);
+      return {
+        ...a,
+        isUnlocked: true,
+        progressPercent: 100,
+        currentProgress: a.targetProgress ?? a.currentProgress,
+        unlockedAt: `2026-${String(9 + (i % 2)).padStart(2, "0")}-${String(day).padStart(2, "0")}T12:00:00Z`,
+      };
+    }
+    const progress = 15 + ((seed >> i) % 70);
+    return {
+      ...a,
+      isUnlocked: false,
+      unlockedAt: undefined,
+      progressPercent: progress,
+      currentProgress: a.targetProgress
+        ? Math.floor((a.targetProgress * progress) / 100)
+        : a.currentProgress,
+    };
+  });
+  const unlocked = achievements
+    .filter((a) => a.isUnlocked)
+    .sort((x, y) => new Date(y.unlockedAt ?? 0).getTime() - new Date(x.unlockedAt ?? 0).getTime());
   const code = `${String.fromCharCode(65 + (seed % 26))}${String.fromCharCode(65 + ((seed >> 5) % 26))}-${1000 + (seed % 9000)}`;
 
   return {
@@ -60,7 +89,8 @@ export function buildMockAthleteProfile(userId: string): AthleteProfile | null {
     dayStreak: isCurrentUser ? mockXPProgress.dayStreak : 2 + (seed % 40),
     totalWorkouts: isCurrentUser ? mockXPProgress.totalWorkoutsCompleted : 20 + (seed % 180),
     memberSince: `${MONTHS[seed % 12]} ${2024 + (seed % 2)}`,
-    badges: unlocked.slice(0, badgeCount),
+    badges: unlocked,
+    achievements,
     boards,
   };
 }

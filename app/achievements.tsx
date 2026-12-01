@@ -3,7 +3,8 @@ import { XpBadge } from "@/shared/components/ui/XpBadge";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
+import { AthleteAchievementsView } from "@/features/profile/components/AthleteAchievementsView";
 import { StatusBar } from "expo-status-bar";
 import { ArrowRight, Award, Check } from "lucide-react-native";
 import React from "react";
@@ -116,7 +117,14 @@ const UNLOCKED_BADGES: BadgeItem[] = [
   },
 ];
 
-export default function AchievementsScreen() {
+export default function AchievementsRoute() {
+  // `?userId=` shows another athlete's achievements (read-only).
+  const { userId } = useLocalSearchParams<{ userId?: string }>();
+  if (userId) return <AthleteAchievementsView userId={userId} />;
+  return <AchievementsScreen />;
+}
+
+function AchievementsScreen() {
   const insets = useSafeAreaInsets();
 
   const triggerHaptic = (

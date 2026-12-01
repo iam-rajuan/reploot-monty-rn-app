@@ -105,6 +105,9 @@ export default function AthleteProfileRoute() {
             ]}
             xp={{ current: athlete.levelXp, next: athlete.nextLevelXp }}
             badges={athlete.badges}
+            onPressBadges={() =>
+              router.push({ pathname: "/achievements", params: { userId: athlete.userId } })
+            }
           />
 
           <AthleteRankingsCard

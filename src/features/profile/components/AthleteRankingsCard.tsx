@@ -21,7 +21,6 @@ const SURFACE_WASH = [
 const TEAL = "#2DD4BF";
 const MINT = "#99F6E4";
 const MEDAL: Record<number, string> = { 1: "#FFD166", 2: "#D5D9E2", 3: "#FFB68C" };
-const MEDAL_NAME: Record<number, string> = { 1: "GOLD", 2: "SILVER", 3: "BRONZE" };
 
 const BOARDS: { id: RankingContextId; label: string; Icon: typeof Dumbbell }[] = [
   { id: "gym", label: "GYM", Icon: Dumbbell },
@@ -147,13 +146,6 @@ function BoardTile({
           </View>
           <Text style={[styles.boardLabel, !standing && styles.muted]}>{label}</Text>
         </View>
-        {medal ? (
-          <View style={[styles.medalTag, { backgroundColor: `${medal}1F`, borderColor: `${medal}55` }]}>
-            <Text style={[styles.medalTagText, { color: medal }]}>
-              {MEDAL_NAME[standing!.rank]}
-            </Text>
-          </View>
-        ) : null}
       </View>
 
       {/* Rank + score */}
@@ -303,16 +295,6 @@ const styles = StyleSheet.create({
   boardIconEmpty: {
     backgroundColor: "rgba(148,163,184,0.06)",
     borderColor: "rgba(148,163,184,0.16)",
-  },
-  medalTag: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  medalTagText: {
-    ...typography.microTag,
-    letterSpacing: 0.8,
   },
   watermark: {
     position: "absolute",

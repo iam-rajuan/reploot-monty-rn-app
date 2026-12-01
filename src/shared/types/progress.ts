@@ -130,6 +130,9 @@ export interface AthleteProfile {
   dayStreak: number;
   totalWorkouts: number;
   memberSince: string;
+  /** Unlocked badges, newest first (for the profile card preview). */
   badges: Achievement[];
+  /** Every achievement with this athlete's unlock state and progress. */
+  achievements: Achievement[];
   boards: Partial<Record<RankingContextId, AthleteBoardStanding>>;
 }
