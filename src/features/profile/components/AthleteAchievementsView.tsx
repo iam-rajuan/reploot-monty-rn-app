@@ -179,7 +179,7 @@ export function AthleteAchievementsView({ userId }: { userId: string }) {
   );
 }
 
-function SectionHeader({
+export function SectionHeader({
   Icon,
   title,
   count,
@@ -203,7 +203,7 @@ function SectionHeader({
   );
 }
 
-function BadgeTile({ achievement: a }: { achievement: Achievement }) {
+export function BadgeTile({ achievement: a }: { achievement: Achievement }) {
   const done = a.isUnlocked;
   return (
     <View
@@ -421,3 +421,14 @@ const styles = StyleSheet.create({
   emptyText: { ...typography.bodySmall, color: "#64748B", marginBottom: 24 },
   emptyTitle: { ...typography.sectionTitle, color: "#FFFFFF" },
 });
+
+/** 3-column badge grid used by both achievements views. */
+export function BadgeGrid({ achievements }: { achievements: Achievement[] }) {
+  return (
+    <View style={styles.grid}>
+      {achievements.map((a) => (
+        <BadgeTile key={a.id} achievement={a} />
+      ))}
+    </View>
+  );
+}

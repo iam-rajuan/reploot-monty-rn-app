@@ -4,10 +4,15 @@ import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
-import { AthleteAchievementsView } from "@/features/profile/components/AthleteAchievementsView";
+import {
+  AthleteAchievementsView,
+  BadgeGrid,
+  SectionHeader,
+} from "@/features/profile/components/AthleteAchievementsView";
+import { useAchievements } from "@/hooks/queries/useProgress";
 import { StatusBar } from "expo-status-bar";
-import { ArrowRight, Award, Check } from "lucide-react-native";
-import React from "react";
+import { ArrowRight, Award, Check, Lock } from "lucide-react-native";
+import React, { useMemo } from "react";
 import {
   Dimensions,
   Platform,
@@ -66,56 +71,6 @@ interface BadgeItem {
   glowColor: string;
 }
 
-const UNLOCKED_BADGES: BadgeItem[] = [
-  {
-    id: "1",
-    name: "Today Workout",
-    type: "medal",
-    glowColor: "rgba(250, 204, 21, 0.25)",
-  },
-  {
-    id: "2",
-    name: "Healthy Day",
-    type: "lightning",
-    glowColor: "rgba(234, 179, 8, 0.25)",
-  },
-  {
-    id: "3",
-    name: "Hydration Hero",
-    type: "drop",
-    glowColor: "rgba(56, 189, 248, 0.35)",
-  },
-  {
-    id: "4",
-    name: "3 Day Streak",
-    type: "flame",
-    glowColor: "rgba(249, 115, 22, 0.35)",
-  },
-  {
-    id: "5",
-    name: "2/12 Workouts",
-    type: "arm",
-    glowColor: "rgba(251, 146, 60, 0.25)",
-  },
-  {
-    id: "6",
-    name: "Healthy Week",
-    type: "salad",
-    glowColor: "rgba(34, 197, 94, 0.25)",
-  },
-  {
-    id: "7",
-    name: "2/16 Workouts",
-    type: "ribbon",
-    glowColor: "rgba(234, 179, 8, 0.25)",
-  },
-  {
-    id: "8",
-    name: "2/25 Workouts",
-    type: "trophy",
-    glowColor: "rgba(245, 158, 11, 0.35)",
-  },
-];
 
 export default function AchievementsRoute() {
   // `?userId=` shows another athlete's achievements (read-only).
@@ -126,6 +81,20 @@ export default function AchievementsRoute() {
 
 function AchievementsScreen() {
   const insets = useSafeAreaInsets();
+  const { data: achievements } = useAchievements();
+  const { unlocked, locked } = useMemo(() => {
+    const all = achievements ?? [];
+    return {
+      unlocked: all
+        .filter((a) => a.isUnlocked)
+        .sort(
+          (x, y) => new Date(y.unlockedAt ?? 0).getTime() - new Date(x.unlockedAt ?? 0).getTime(),
+        ),
+      locked: all
+        .filter((a) => !a.isUnlocked)
+        .sort((x, y) => y.progressPercent - x.progressPercent),
+    };
+  }, [achievements]);
 
   const triggerHaptic = (
     style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light,
@@ -223,41 +192,21 @@ function AchievementsScreen() {
           </View>
         </View>
 
-        {/* Badges */}
-        <View style={styles.sectionRow}>
-          <View style={styles.sectionLeft}>
-            <View style={styles.iconChip}>
-              <Award size={14} color={ACCENT} strokeWidth={2.4} />
-            </View>
-            <Text style={styles.sectionTitle}>UNLOCKED BADGES</Text>
-          </View>
-          <View style={styles.pill}>
-            <Text style={styles.pillText}>{UNLOCKED_BADGES.length}</Text>
-          </View>
-        </View>
+        {/* Unlocked badges */}
+        <SectionHeader Icon={Award} title="UNLOCKED BADGES" count={unlocked.length} />
+        {unlocked.length ? (
+          <BadgeGrid achievements={unlocked} />
+        ) : (
+          <Text style={styles.emptyText}>Complete your first workout to earn a badge.</Text>
+        )}
 
-        <View style={styles.badgesGrid}>
-          {UNLOCKED_BADGES.map((badge) => (
-            <View key={badge.id} style={styles.badgeCard}>
-              <View style={styles.badgeRing}>
-                <View style={styles.badgeInner}>
-                  <Image
-                    source={BADGE_ICONS[badge.type]}
-                    style={styles.badgeIcon}
-                    contentFit="contain"
-                    accessibilityIgnoresInvertColors
-                  />
-                </View>
-                <View style={styles.badgeCheck}>
-                  <Check size={9} color="#FFFFFF" strokeWidth={3.6} />
-                </View>
-              </View>
-              <Text style={styles.badgeName} numberOfLines={2}>
-                {badge.name}
-              </Text>
-            </View>
-          ))}
-        </View>
+        {/* Still locked, closest to unlocking first */}
+        {locked.length ? (
+          <>
+            <SectionHeader Icon={Lock} title="IN PROGRESS" count={locked.length} />
+            <BadgeGrid achievements={locked} />
+          </>
+        ) : null}
 
         <TouchableOpacity
           activeOpacity={0.85}
@@ -516,6 +465,12 @@ const styles = StyleSheet.create({
     color: "#E2E8F0",
     textAlign: "center",
     minHeight: 32,
+  },
+
+  emptyText: {
+    ...typography.bodySmall,
+    color: "#64748B",
+    marginBottom: 24,
   },
 
   // Button
