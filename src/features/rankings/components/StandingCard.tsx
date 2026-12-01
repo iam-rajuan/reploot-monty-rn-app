@@ -16,6 +16,7 @@ const SURFACE_WASH = [
 ] as const;
 const RING = ["#99F6E4", "#2DD4BF", "#38BDF8"] as const;
 const MEDAL = 64;
+const MEDAL_FILL = ["#123534", "#0C1B24", "#0A121C"] as const;
 
 const toNeighbour = (e?: LeaderboardEntry): RankNeighbour | undefined =>
   e && { rank: e.rank, score: e.score, name: e.fullName, avatarUrl: e.avatarUrl };
@@ -106,13 +107,23 @@ export function StandingCard({
               end={{ x: 1, y: 1 }}
               style={styles.medalRing}
             >
-              <View style={styles.medal}>
-                <Text style={styles.rank} numberOfLines={1} adjustsFontSizeToFit>
-                  <Text style={styles.rankHash}>#</Text>
+              <LinearGradient
+                colors={MEDAL_FILL}
+                start={{ x: 0.5, y: 0 }}
+                end={{ x: 0.5, y: 1 }}
+                style={styles.medal}
+              >
+                <Text style={styles.rankLabel}>RANK</Text>
+                <Text
+                  style={styles.rank}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.5}
+                  accessibilityLabel={`Rank ${entry.rank}`}
+                >
                   {entry.rank}
                 </Text>
-                <Text style={styles.rankLabel}>RANK</Text>
-              </View>
+              </LinearGradient>
             </LinearGradient>
           </View>
 
@@ -254,28 +265,20 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#0B1520",
-    paddingHorizontal: 4,
-  },
-  rank: {
-    ...typography.metric,
-    fontSize: 24,
-    lineHeight: 28,
-    color: "#FFFFFF",
-    fontVariant: ["tabular-nums"],
-    textShadowColor: "rgba(45,212,191,0.55)",
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 10,
-  },
-  rankHash: {
-    ...typography.badge,
-    fontSize: 14,
-    color: RANK_TEAL,
+    paddingHorizontal: 6,
+    overflow: "hidden",
   },
   rankLabel: {
     ...typography.microTag,
-    color: "#94A3B8",
-    letterSpacing: 1,
+    color: RANK_MINT,
+    letterSpacing: 1.4,
+  },
+  rank: {
+    ...typography.metricLarge,
+    color: "#FFFFFF",
+    fontVariant: ["tabular-nums"],
+    textAlign: "center",
+    includeFontPadding: false,
   },
 
   panel: {
