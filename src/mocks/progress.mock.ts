@@ -57,8 +57,8 @@ export const mockPersonalRecords: PersonalRecord[] = [
 export const mockAchievements: Achievement[] = [
   {
     id: "1",
-    title: "Today Workout",
-    description: "Completed the full Reploot workout routine for today.",
+    title: "Daily Workout",
+    description: "Completed the full Reploot workout routine for the day.",
     category: "workout",
     isUnlocked: true,
     unlockedAt: "2026-10-18T09:30:00Z",
@@ -109,8 +109,8 @@ export const mockAchievements: Achievement[] = [
   },
   {
     id: "5",
-    title: "2/12 Workouts",
-    description: "Completed 2 out of 12 planned split cycle training blocks.",
+    title: "12 Workouts",
+    description: "Completed 12 full workouts.",
     category: "workout",
     isUnlocked: true,
     unlockedAt: "2026-10-12T14:30:00Z",
@@ -135,8 +135,8 @@ export const mockAchievements: Achievement[] = [
   },
   {
     id: "7",
-    title: "2/16 Workouts",
-    description: "Achieved advanced strength milestones across multi-week training cycle.",
+    title: "16 Workouts",
+    description: "Completed 16 full workouts across a multi-week training cycle.",
     category: "workout",
     isUnlocked: true,
     unlockedAt: "2026-10-16T16:00:00Z",
@@ -148,8 +148,8 @@ export const mockAchievements: Achievement[] = [
   },
   {
     id: "8",
-    title: "2/25 Workouts",
-    description: "Quarter-century workout club milestone unlocked.",
+    title: "25 Workouts",
+    description: "Completed 25 full workouts and joined the quarter-century club.",
     category: "level",
     isUnlocked: true,
     unlockedAt: "2026-10-17T12:00:00Z",

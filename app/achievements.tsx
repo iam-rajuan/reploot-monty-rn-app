@@ -68,7 +68,7 @@ interface BadgeItem {
 const UNLOCKED_BADGES: BadgeItem[] = [
   {
     id: "1",
-    name: "Today Workout",
+    name: "Daily Workout",
     type: "medal",
     glowColor: "rgba(250, 204, 21, 0.25)",
   },
@@ -92,7 +92,7 @@ const UNLOCKED_BADGES: BadgeItem[] = [
   },
   {
     id: "5",
-    name: "2/12 Workouts",
+    name: "12 Workouts",
     type: "arm",
     glowColor: "rgba(251, 146, 60, 0.25)",
   },
@@ -104,13 +104,13 @@ const UNLOCKED_BADGES: BadgeItem[] = [
   },
   {
     id: "7",
-    name: "2/16 Workouts",
+    name: "16 Workouts",
     type: "ribbon",
     glowColor: "rgba(234, 179, 8, 0.25)",
   },
   {
     id: "8",
-    name: "2/25 Workouts",
+    name: "25 Workouts",
     type: "trophy",
     glowColor: "rgba(245, 158, 11, 0.35)",
   },
