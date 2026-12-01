@@ -89,9 +89,6 @@ export default function GlobalRankingsRoute() {
           <View style={styles.titleEyebrow}>
             <Gamepad2 size={14} color="#38EDD8" />
             <Text style={styles.titleEyebrowText}>CHALLENGE ARENA</Text>
-            <View style={styles.mockPill}>
-              <Text style={styles.mockPillText}>MOCK DATA</Text>
-            </View>
           </View>
           <View style={styles.maskedTitleWrapper}>
             <View style={styles.maskedTitleView}>
@@ -182,20 +179,6 @@ const styles = StyleSheet.create({
     ...typography.overline,
     color: "#38EDD8",
     marginLeft: 7,
-  },
-  mockPill: {
-    marginLeft: "auto",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "rgba(148,163,184,0.2)",
-    backgroundColor: "rgba(15,23,42,0.6)",
-  },
-  mockPillText: {
-    ...typography.microTag,
-    color: "#64748B",
-    letterSpacing: 0.8,
   },
   maskedTitleWrapper: {
     height: 40,
