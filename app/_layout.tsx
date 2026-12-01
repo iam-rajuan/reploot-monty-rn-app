@@ -9,6 +9,8 @@ import { StatusBar } from "expo-status-bar";
 import { LogBox } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import "../global.css";
+// Ignore duplicate navigation from double taps (see the module for details).
+import "@/shared/navigation/navigationGuard";
 
 import { useProtectedRoute } from "@/hooks/useProtectedRoute";
 
