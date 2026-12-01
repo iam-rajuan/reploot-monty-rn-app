@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ArrowRight, Award, Check } from "lucide-react-native";
+import { ArrowRight, Award, Check, Lock } from "lucide-react-native";
 import React from "react";
 import {
   Dimensions,
@@ -63,9 +63,11 @@ interface BadgeItem {
     | "ribbon"
     | "trophy";
   glowColor: string;
+  /** Present while the badge is still locked. */
+  progress?: { current: number; total: number; unit: string };
 }
 
-const UNLOCKED_BADGES: BadgeItem[] = [
+const BADGES: BadgeItem[] = [
   {
     id: "1",
     name: "Daily Workout",
@@ -83,6 +85,7 @@ const UNLOCKED_BADGES: BadgeItem[] = [
     name: "Hydration Hero",
     type: "drop",
     glowColor: "rgba(56, 189, 248, 0.35)",
+    progress: { current: 4, total: 7, unit: "DAYS" },
   },
   {
     id: "4",
@@ -101,6 +104,7 @@ const UNLOCKED_BADGES: BadgeItem[] = [
     name: "Healthy Week",
     type: "salad",
     glowColor: "rgba(34, 197, 94, 0.25)",
+    progress: { current: 5, total: 7, unit: "DAYS" },
   },
   {
     id: "7",
@@ -114,7 +118,20 @@ const UNLOCKED_BADGES: BadgeItem[] = [
     type: "trophy",
     glowColor: "rgba(245, 158, 11, 0.35)",
   },
+  {
+    id: "9",
+    name: "Master Form",
+    type: "lightning",
+    glowColor: "rgba(168, 85, 247, 0.25)",
+    progress: { current: 6, total: 10, unit: "SETS" },
+  },
 ];
+
+const UNLOCKED_BADGES = BADGES.filter((badge) => !badge.progress);
+// Closest to unlocking first.
+const LOCKED_BADGES = BADGES.filter((badge) => badge.progress).sort(
+  (a, b) => b.progress!.current / b.progress!.total - a.progress!.current / a.progress!.total,
+);
 
 export default function AchievementsScreen() {
   const insets = useSafeAreaInsets();
@@ -127,9 +144,11 @@ export default function AchievementsScreen() {
     }
   };
 
-  const handleStartWorkout = () => {
+  const handleViewProfile = () => {
     triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
-    router.push("/workouts");
+    // `navigate` returns to the existing tabs and selects Profile instead of
+    // stacking a second copy (this page is usually opened from Profile).
+    router.navigate("/(tabs)/profile");
   };
 
   return (
@@ -251,12 +270,68 @@ export default function AchievementsScreen() {
           ))}
         </View>
 
+        {/* Locked badges */}
+        {LOCKED_BADGES.length ? (
+          <>
+            <View style={styles.sectionRow}>
+              <View style={styles.sectionLeft}>
+                <View style={styles.iconChip}>
+                  <Lock size={14} color={ACCENT} strokeWidth={2.4} />
+                </View>
+                <Text style={styles.sectionTitle}>IN PROGRESS</Text>
+              </View>
+              <View style={styles.pill}>
+                <Text style={styles.pillText}>{LOCKED_BADGES.length}</Text>
+              </View>
+            </View>
+
+            <View style={styles.badgesGrid}>
+              {LOCKED_BADGES.map((badge) => {
+                const { current, total, unit } = badge.progress!;
+                return (
+                  <View
+                    key={badge.id}
+                    style={[styles.badgeCard, styles.badgeCardLocked]}
+                    accessible
+                    accessibilityLabel={`${badge.name}, locked, ${current} of ${total} ${unit.toLowerCase()}`}
+                  >
+                    <View style={[styles.badgeRing, styles.badgeRingLocked]}>
+                      <View style={[styles.badgeInner, styles.badgeInnerLocked]}>
+                        <Image
+                          source={BADGE_ICONS[badge.type]}
+                          style={[styles.badgeIcon, styles.badgeIconLocked]}
+                          contentFit="contain"
+                          accessibilityIgnoresInvertColors
+                        />
+                      </View>
+                      <View style={[styles.badgeCheck, styles.badgeLock]}>
+                        <Lock size={8} color="#CBD5E1" strokeWidth={3} />
+                      </View>
+                    </View>
+                    <Text style={[styles.badgeName, styles.badgeNameLocked]} numberOfLines={2}>
+                      {badge.name}
+                    </Text>
+                    <View style={styles.lockedTrack}>
+                      <View
+                        style={[styles.lockedFill, { width: `${Math.round((current / total) * 100)}%` }]}
+                      />
+                    </View>
+                    <Text style={styles.lockedProgress}>
+                      {current} / {total} {unit}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
+
         <TouchableOpacity
           activeOpacity={0.85}
           style={styles.primaryBtn}
-          onPress={handleStartWorkout}
+          onPress={handleViewProfile}
           accessibilityRole="button"
-          accessibilityLabel="Start today's workout"
+          accessibilityLabel="View my profile"
         >
           <LinearGradient
             colors={BUTTON_GRADIENT}
@@ -271,7 +346,7 @@ export default function AchievementsScreen() {
             style={styles.primarySheen}
             pointerEvents="none"
           />
-          <Text style={styles.primaryBtnText}>START TODAY'S WORKOUT</Text>
+          <Text style={styles.primaryBtnText}>VIEW MY PROFILE</Text>
           <View style={styles.primaryTrail}>
             <ArrowRight size={14} color="#FFFFFF" strokeWidth={2.6} />
           </View>
@@ -508,6 +583,45 @@ const styles = StyleSheet.create({
     color: "#E2E8F0",
     textAlign: "center",
     minHeight: 32,
+  },
+
+  // Locked badge variant (same tile, dimmed)
+  badgeCardLocked: {
+    backgroundColor: "rgba(17,26,37,0.6)",
+    borderColor: "rgba(148,163,184,0.12)",
+  },
+  badgeRingLocked: {
+    borderColor: "rgba(148,163,184,0.22)",
+    backgroundColor: "rgba(148,163,184,0.04)",
+  },
+  badgeInnerLocked: {
+    backgroundColor: "rgba(148,163,184,0.08)",
+  },
+  badgeIconLocked: {
+    opacity: 0.35,
+  },
+  badgeLock: {
+    backgroundColor: "#334155",
+  },
+  badgeNameLocked: {
+    color: "#94A3B8",
+  },
+  lockedTrack: {
+    width: "70%",
+    height: 4,
+    borderRadius: 2,
+    overflow: "hidden",
+    backgroundColor: "rgba(148,163,184,0.14)",
+  },
+  lockedFill: {
+    height: "100%",
+    borderRadius: 2,
+    backgroundColor: "#64748B",
+  },
+  lockedProgress: {
+    ...typography.microTag,
+    color: "#64748B",
+    letterSpacing: 0.8,
   },
 
   // Button
