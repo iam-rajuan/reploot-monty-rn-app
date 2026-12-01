@@ -105,21 +105,22 @@ function BoardTile({
   const accent = medal ?? MINT;
   const diff = standing && viewer ? standing.score - viewer.score : null;
 
+  // The direction lives in the label so the pill only holds a short number.
   const compare =
     diff === null
       ? null
       : diff > 0
-        ? { Icon: ArrowUpRight, text: `${fmt(diff)} ahead`, color: MINT }
+        ? { Icon: ArrowUpRight, label: "AHEAD OF YOU", text: `${fmt(diff)} ${unit}`, color: MINT }
         : diff < 0
-          ? { Icon: ArrowDownRight, text: `${fmt(-diff)} behind`, color: "#94A3B8" }
-          : { Icon: Equal, text: "Level with you", color: "#94A3B8" };
+          ? { Icon: ArrowDownRight, label: "BEHIND YOU", text: `${fmt(-diff)} ${unit}`, color: "#94A3B8" }
+          : { Icon: Equal, label: "VS YOU", text: "Level", color: "#94A3B8" };
 
   return (
     <View
       accessible
       accessibilityLabel={
         standing
-          ? `${label} board, rank ${standing.rank}, ${standing.score} ${unit}.${compare ? ` ${compare.text} you.` : ""}`
+          ? `${label} board, rank ${standing.rank}, ${standing.score} ${unit}.${compare ? ` ${compare.label.toLowerCase()}: ${compare.text}.` : ""}`
           : `${label} board, not ranked`
       }
       style={[styles.tile, !standing && styles.tileEmpty]}
@@ -178,7 +179,7 @@ function BoardTile({
 
       {/* Versus you */}
       <View style={styles.compare}>
-        <Text style={styles.compareLabel}>VS YOU</Text>
+        <Text style={styles.compareLabel}>{compare?.label ?? "VS YOU"}</Text>
         <View
           style={[
             styles.comparePill,
@@ -189,12 +190,17 @@ function BoardTile({
           {compare ? (
             <>
               <compare.Icon size={12} color={compare.color} strokeWidth={2.6} />
-              <Text style={[styles.compareValue, { color: compare.color }]} numberOfLines={1}>
+              <Text
+                style={[styles.compareValue, { color: compare.color }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+              >
                 {compare.text}
               </Text>
             </>
           ) : (
-            <Text style={[styles.compareValue, styles.muted]}>No comparison</Text>
+            <Text style={[styles.compareValue, styles.muted]}>—</Text>
           )}
         </View>
       </View>
