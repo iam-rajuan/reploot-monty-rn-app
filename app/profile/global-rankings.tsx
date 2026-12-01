@@ -146,6 +146,7 @@ export default function GlobalRankingsRoute() {
                   entries={entries}
                   scoreLabel={data?.scoreLabel}
                   scoreUnit={data?.scoreUnit ?? "XP"}
+                  boardLabel={activeTab === "home" ? "HOME" : "GYM"}
                 />
                 <LeaderboardList
                   entries={entries}

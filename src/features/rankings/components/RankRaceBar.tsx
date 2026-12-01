@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { ChevronsDown, Flag } from "lucide-react-native";
 import React from "react";
@@ -10,7 +11,7 @@ import { typography } from "@/theme/typography";
  * 0 → goal fill like the level-up `LevelXpBar`.
  *
  *   left node  = athlete just below you (the chaser)
- *   right flag = athlete just above you (the next rank)
+ *   right node = athlete just above you (the next rank)
  *   marker     = you, placed by score between the two
  *   teal fill  = your lead over the chaser; empty track = gap to next rank
  *
@@ -19,15 +20,18 @@ import { typography } from "@/theme/typography";
 
 export const RANK_TEAL = "#2DD4BF";
 export const RANK_MINT = "#99F6E4";
-const FILL = ["rgba(45,212,191,0.30)", RANK_TEAL, RANK_MINT] as const;
+const FILL = ["rgba(45,212,191,0.25)", RANK_TEAL, RANK_MINT] as const;
 
 const TRACK_H = 6;
 const KNOB = 16;
-const NODE = 22;
+const NODE = 28;
+const BADGE = 14;
 
 export interface RankNeighbour {
   rank: number;
   score: number;
+  name?: string;
+  avatarUrl?: string;
 }
 
 interface Props {
@@ -49,24 +53,21 @@ export function RankRaceBar({ rank, score, above, below, unit }: Props) {
   // Where you sit between the chaser (0) and the next rank (1).
   const position = span > 0 ? (score - low) / span : above ? 0 : 1;
   const percent = `${position * 100}%` as const;
-  const isLeader = !above;
-  const isLast = !below;
 
   const a11y = [
     `Rank ${rank}, ${fmt(score)} ${unit}.`,
-    above ? `${fmt(above.score - score)} behind rank ${above.rank}.` : "Leading the board.",
-    below ? `${fmt(score - below.score)} ahead of rank ${below.rank}.` : "",
+    above
+      ? `${fmt(above.score - score)} behind ${above.name ?? `rank ${above.rank}`}.`
+      : "Leading the board.",
+    below ? `${fmt(score - below.score)} ahead of ${below.name ?? `rank ${below.rank}`}.` : "",
   ].join(" ");
 
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel={a11y}>
       <View style={styles.rail}>
-        {/* Chaser node */}
-        <View style={[styles.node, styles.nodeLeft, isLast && styles.nodeMuted]}>
-          <ChevronsDown size={12} color={isLast ? "#475569" : "#94A3B8"} strokeWidth={2.6} />
-        </View>
+        <Node athlete={below} side="below" />
 
-        {/* Track between the two nodes; marker shares this box */}
+        {/* Track between the two nodes; the marker shares this box */}
         <View style={styles.trackArea}>
           <View style={styles.track}>
             <LinearGradient
@@ -81,32 +82,65 @@ export function RankRaceBar({ rank, score, above, below, unit }: Props) {
           </View>
         </View>
 
-        {/* Next-rank flag */}
-        <View style={[styles.node, styles.nodeRight, isLeader && styles.nodeLeader]}>
-          <Flag size={11} color={isLeader ? "#05070E" : RANK_MINT} strokeWidth={2.6} />
-        </View>
+        <Node athlete={above} side="above" />
       </View>
 
       <View style={styles.ends}>
-        <Text style={styles.endText} numberOfLines={1}>
+        <Text style={[styles.endText, !below && styles.endMuted]} numberOfLines={1}>
           {below ? (
             <>
-              <Text style={styles.endRank}>#{below.rank}</Text> {fmt(below.score)}
+              <Text style={styles.endRank}>#{below.rank} </Text>
+              {below.name ?? fmt(below.score)}
             </>
           ) : (
-            <Text style={styles.endRankMuted}>NO ONE BELOW</Text>
+            "NO ONE BELOW"
           )}
         </Text>
         <Text style={[styles.endText, styles.endRight]} numberOfLines={1}>
           {above ? (
             <>
-              {fmt(above.score)} <Text style={styles.endRankTarget}>#{above.rank}</Text>
+              {above.name ?? fmt(above.score)}
+              <Text style={styles.endRankTarget}> #{above.rank}</Text>
             </>
           ) : (
             <Text style={styles.endRankTarget}>YOU LEAD</Text>
           )}
         </Text>
       </View>
+    </View>
+  );
+}
+
+/** Neighbour avatar (or placeholder) with a small role badge. */
+function Node({ athlete, side }: { athlete?: RankNeighbour; side: "above" | "below" }) {
+  const isAbove = side === "above";
+  const Badge = isAbove ? Flag : ChevronsDown;
+  const empty = !athlete;
+  const leader = isAbove && empty;
+
+  return (
+    <View
+      style={[
+        styles.node,
+        isAbove ? styles.nodeAbove : styles.nodeBelow,
+        empty && !leader && styles.nodeEmpty,
+        leader && styles.nodeLeader,
+      ]}
+    >
+      {athlete?.avatarUrl ? (
+        <Image source={{ uri: athlete.avatarUrl }} style={styles.nodeAvatar} />
+      ) : (
+        <Badge
+          size={12}
+          color={leader ? "#05070E" : empty ? "#475569" : isAbove ? RANK_MINT : "#94A3B8"}
+          strokeWidth={2.6}
+        />
+      )}
+      {athlete?.avatarUrl ? (
+        <View style={[styles.badge, isAbove ? styles.badgeAbove : styles.badgeBelow]}>
+          <Badge size={8} color={isAbove ? "#05070E" : "#E2E8F0"} strokeWidth={3} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -123,29 +157,41 @@ const styles = StyleSheet.create({
     borderRadius: NODE / 2,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
+    borderWidth: 1.5,
+    backgroundColor: "#0D141E",
   },
-  nodeLeft: {
-    backgroundColor: "rgba(148,163,184,0.10)",
-    borderColor: "rgba(148,163,184,0.28)",
-  },
-  nodeMuted: {
+  nodeBelow: { borderColor: "rgba(148,163,184,0.45)" },
+  nodeAbove: { borderColor: RANK_TEAL },
+  nodeEmpty: {
+    borderColor: "rgba(148,163,184,0.16)",
     backgroundColor: "rgba(148,163,184,0.04)",
-    borderColor: "rgba(148,163,184,0.12)",
   },
-  nodeRight: {
-    backgroundColor: "rgba(45,212,191,0.14)",
-    borderColor: "rgba(45,212,191,0.4)",
+  nodeLeader: { backgroundColor: RANK_TEAL, borderColor: RANK_MINT },
+  nodeAvatar: {
+    width: NODE - 5,
+    height: NODE - 5,
+    borderRadius: (NODE - 5) / 2,
   },
-  nodeLeader: {
-    backgroundColor: RANK_TEAL,
-    borderColor: RANK_MINT,
+  badge: {
+    position: "absolute",
+    right: -4,
+    bottom: -4,
+    width: BADGE,
+    height: BADGE,
+    borderRadius: BADGE / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: "#111A25",
   },
+  badgeAbove: { backgroundColor: RANK_TEAL },
+  badgeBelow: { backgroundColor: "#475569" },
+
   trackArea: {
     flex: 1,
     height: NODE,
     justifyContent: "center",
-    marginHorizontal: 6,
+    marginHorizontal: 8,
   },
   track: {
     height: TRACK_H,
@@ -177,26 +223,24 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     elevation: 3,
   },
+
   ends: {
     flexDirection: "row",
     justifyContent: "space-between",
     gap: 12,
-    marginTop: 6,
+    marginTop: 8,
   },
   endText: {
     ...typography.caption,
-    color: "#94A3B8",
-    fontVariant: ["tabular-nums"],
+    color: "#CBD5E1",
     flexShrink: 1,
+    maxWidth: "48%",
   },
+  endMuted: { color: "#475569" },
   endRight: { textAlign: "right" },
   endRank: {
     ...typography.badge,
-    color: "#CBD5E1",
-  },
-  endRankMuted: {
-    ...typography.badge,
-    color: "#475569",
+    color: "#94A3B8",
   },
   endRankTarget: {
     ...typography.badge,
