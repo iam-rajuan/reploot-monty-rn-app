@@ -1,6 +1,6 @@
 import { LeaderboardEntry } from "@/shared/types/progress";
 import { Image } from "expo-image";
-import { Crown, Medal } from "lucide-react-native";
+import { Medal } from "lucide-react-native";
 import React from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/shared/components/typography";
@@ -8,14 +8,24 @@ import { Text } from "@/shared/components/typography";
 interface Props {
   entries: LeaderboardEntry[];
   scoreUnit: string;
-  showPodium?: boolean;
+  /** True while a search filter is applied. */
+  isSearching?: boolean;
   onSelectEntry: (entry: LeaderboardEntry) => void;
 }
 
+/** Accent for the top three places (rank 1 gold, 2 silver, 3 teal). */
+const PODIUM_ACCENT: Record<number, string> = {
+  1: "#FFD166",
+  2: "#D5D9E2",
+  3: "#38EDD8",
+};
+const CURRENT_USER_ACCENT = "#38BDF8";
+
+/** One card per athlete; the top three and the current user get an accent edge. */
 export function LeaderboardList({
   entries,
   scoreUnit,
-  showPodium = true,
+  isSearching = false,
   onSelectEntry,
 }: Props) {
   if (entries.length === 0) {
@@ -31,147 +41,80 @@ export function LeaderboardList({
     );
   }
 
-  const podium = showPodium ? entries.slice(0, 3) : [];
-  const remaining = showPodium ? entries.slice(3) : entries;
-
   return (
     <View style={styles.container}>
-      {podium.length > 0 && (
-        <Podium
-          entries={podium}
-          scoreUnit={scoreUnit}
-          onPress={onSelectEntry}
-        />
-      )}
-      {remaining.length > 0 && (
-        <View style={styles.boardSection}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>
-              {showPodium ? "LEADERBOARD" : "SEARCH RESULTS"}
-            </Text>
-            <Text style={styles.sectionMeta}>RANK • PLAYER • SCORE</Text>
-          </View>
-          <View style={styles.listCard}>
-            {remaining.map((entry, index) => (
-              <TouchableOpacity
-                key={entry.userId}
-                activeOpacity={0.75}
-                accessibilityRole="button"
-                accessibilityLabel={`View ${entry.fullName}'s profile`}
-                onPress={() => onSelectEntry(entry)}
-                style={[
-                  styles.row,
-                  index < remaining.length - 1 && styles.rowDivider,
-                  entry.isCurrentUser && styles.currentRow,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.rowRank,
-                    entry.isCurrentUser && styles.accentText,
-                  ]}
-                >
-                  {entry.rank}
-                </Text>
-                <Image
-                  source={{ uri: entry.avatarUrl }}
-                  style={[
-                    styles.rowAvatar,
-                    entry.isCurrentUser && styles.currentAvatar,
-                  ]}
-                />
-                <View style={styles.rowIdentity}>
-                  <View style={styles.rowNameLine}>
-                    <Text style={styles.rowName} numberOfLines={1}>
-                      {entry.fullName}
-                    </Text>
-                    {entry.isCurrentUser && <Text style={styles.you}>YOU</Text>}
-                  </View>
-                </View>
-                <View style={styles.rowScore}>
-                  <Text
-                    style={[
-                      styles.rowScoreValue,
-                      entry.isCurrentUser && styles.accentText,
-                    ]}
-                  >
-                    {entry.score.toLocaleString()}
-                  </Text>
-                  <Text style={styles.rowScoreUnit}>{scoreUnit}</Text>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-      )}
-    </View>
-  );
-}
-
-function Podium({
-  entries,
-  scoreUnit,
-  onPress,
-}: {
-  entries: LeaderboardEntry[];
-  scoreUnit: string;
-  onPress: (entry: LeaderboardEntry) => void;
-}) {
-  const ordered =
-    entries.length >= 3 ? [entries[1], entries[0], entries[2]] : entries;
-  return (
-    <View style={styles.podiumSection}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>TOP PLAYERS</Text>
-        <Text style={styles.sectionMeta}>CURRENT CHALLENGE</Text>
+        <Text style={styles.sectionTitle}>
+          {isSearching ? "SEARCH RESULTS" : "LEADERBOARD"}
+        </Text>
+        <Text style={styles.sectionMeta}>RANK • PLAYER • SCORE</Text>
       </View>
-      <View style={styles.podiumCard}>
-        {ordered.map((entry, index) => {
-          const isWinner = entry.rank === 1;
+
+      <View style={styles.list}>
+        {entries.map((entry) => {
+          const accent = entry.isCurrentUser
+            ? CURRENT_USER_ACCENT
+            : PODIUM_ACCENT[entry.rank];
+          const isFeatured = Boolean(accent);
           return (
             <TouchableOpacity
               key={entry.userId}
-              activeOpacity={0.78}
-              onPress={() => onPress(entry)}
-              style={[styles.podiumPlayer, isWinner && styles.winnerPlayer]}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={`View ${entry.fullName}'s profile`}
+              onPress={() => onSelectEntry(entry)}
+              style={[
+                styles.row,
+                isFeatured ? styles.rowFeatured : styles.rowStandard,
+                accent && {
+                  borderColor: `${accent}4D`,
+                  borderLeftColor: accent,
+                  backgroundColor: entry.isCurrentUser
+                    ? "rgba(56,189,248,0.1)"
+                    : `${accent}0D`,
+                },
+              ]}
             >
-              <View
+              <Text
                 style={[
-                  styles.podiumAvatarWrap,
-                  isWinner && styles.winnerAvatarWrap,
+                  styles.rowRank,
+                  !isFeatured && styles.rowRankStandard,
+                  accent && { color: accent },
                 ]}
               >
-                {isWinner && (
-                  <View style={styles.crown}>
-                    <Crown size={16} color="#FFD166" fill="#FFD166" />
-                  </View>
-                )}
-                <Image
-                  source={{ uri: entry.avatarUrl }}
-                  style={[styles.podiumAvatar, isWinner && styles.winnerAvatar]}
-                />
-                <View
-                  style={[styles.podiumRank, isWinner && styles.winnerRank]}
-                >
+                {entry.rank}
+              </Text>
+              <Image
+                source={{ uri: entry.avatarUrl }}
+                style={[
+                  styles.rowAvatar,
+                  !isFeatured && styles.rowAvatarStandard,
+                  entry.isCurrentUser && styles.currentAvatar,
+                ]}
+              />
+              <View style={styles.rowIdentity}>
+                <View style={styles.rowNameLine}>
                   <Text
-                    style={[
-                      styles.podiumRankText,
-                      isWinner && styles.winnerRankText,
-                    ]}
+                    style={[styles.rowName, !isFeatured && styles.rowNameStandard]}
+                    numberOfLines={1}
                   >
-                    {entry.rank}
+                    {entry.fullName}
                   </Text>
+                  {entry.isCurrentUser && <Text style={styles.you}>YOU</Text>}
                 </View>
               </View>
-              <Text style={styles.podiumName} numberOfLines={1}>
-                {entry.fullName}
-              </Text>
-              <Text
-                style={[styles.podiumScore, isWinner && styles.winnerScore]}
-              >
-                {entry.score.toLocaleString()}
-              </Text>
-              <Text style={styles.podiumUnit}>{scoreUnit}</Text>
+              <View style={styles.rowScore}>
+                <Text
+                  style={[
+                    styles.rowScoreValue,
+                    !isFeatured && styles.rowScoreValueStandard,
+                    accent && { color: accent },
+                  ]}
+                >
+                  {entry.score.toLocaleString()}
+                </Text>
+                <Text style={styles.rowScoreUnit}>{scoreUnit}</Text>
+              </View>
             </TouchableOpacity>
           );
         })}
@@ -201,141 +144,64 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 0.6,
   },
-  podiumSection: { marginBottom: 20 },
-  podiumCard: {
-    minHeight: 190,
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "center",
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
-    backgroundColor: "rgba(11,17,30,0.76)",
-    paddingHorizontal: 8,
-    paddingTop: 24,
-    paddingBottom: 18,
-    overflow: "hidden",
-  },
-  podiumPlayer: {
-    flex: 1,
-    maxWidth: 106,
-    alignItems: "center",
-    paddingTop: 22,
-  },
-  winnerPlayer: {
-    alignSelf: "stretch",
-    paddingTop: 0,
-    justifyContent: "flex-start",
-  },
-  podiumAvatarWrap: { position: "relative", marginBottom: 9 },
-  winnerAvatarWrap: { marginTop: 0 },
-  podiumAvatar: {
-    width: 50,
-    height: 50,
-    borderRadius: 18,
-    borderWidth: 2,
-    borderColor: "#A7B0C0",
-    backgroundColor: "#161B26",
-  },
-  winnerAvatar: {
-    width: 66,
-    height: 66,
-    borderRadius: 22,
-    borderColor: "#FFD166",
-  },
-  crown: { position: "absolute", top: -20, left: 25, zIndex: 2 },
-  podiumRank: {
-    position: "absolute",
-    bottom: -5,
-    alignSelf: "center",
-    minWidth: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#D5D9E2",
-    borderWidth: 2,
-    borderColor: "#111827",
-  },
-  winnerRank: { backgroundColor: "#FFD166" },
-  podiumRankText: {
-    color: "#111827",
-    fontSize: 10,
-    fontWeight: "700",
-  },
-  winnerRankText: { color: "#392600" },
-  podiumName: {
-    width: "94%",
-    color: "#E5E7EB",
-    fontSize: 10,
-    fontWeight: "700",
-    textAlign: "center",
-    marginTop: 3,
-  },
-  podiumScore: {
-    color: "#CBD5E1",
-    fontSize: 11,
-    fontWeight: "700",
-    marginTop: 5,
-  },
-  winnerScore: { color: "#FFD166" },
-  podiumUnit: {
-    color: "#64748B",
-    fontSize: 9,
-    fontWeight: "700",
-    marginTop: 1,
-  },
-  boardSection: { width: "100%" },
-  listCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
-    backgroundColor: "rgba(11,17,30,0.76)",
-    overflow: "hidden",
-  },
+  list: { gap: 10 },
   row: {
-    width: "100%",
-    height: 68,
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    backgroundColor: "rgba(11,17,30,0.76)",
+    paddingHorizontal: 14,
   },
-  rowDivider: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "rgba(255,255,255,0.08)",
-  },
-  currentRow: {
-    backgroundColor: "rgba(56,189,248,0.1)",
+  rowFeatured: {
+    paddingVertical: 14,
     borderLeftWidth: 3,
-    borderLeftColor: "#38BDF8",
-    paddingLeft: 9,
+    paddingLeft: 12,
+  },
+  rowStandard: {
+    paddingVertical: 12,
   },
   rowRank: {
-    width: 30,
-    color: "#94A3B8",
-    fontSize: 16,
+    width: 28,
+    color: "#FFFFFF",
+    fontSize: 20,
     fontWeight: "800",
     textAlign: "center",
-    marginRight: 9,
+    marginRight: 10,
+  },
+  rowRankStandard: {
+    color: "#64748B",
+    fontSize: 14,
   },
   rowAvatar: {
     width: 40,
     height: 40,
-    borderRadius: 13,
+    borderRadius: 12,
     backgroundColor: "#161B26",
-    marginRight: 11,
+    marginRight: 14,
   },
-  currentAvatar: { borderWidth: 1, borderColor: "#38BDF8" },
+  rowAvatarStandard: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+  },
+  currentAvatar: { borderWidth: 1.5, borderColor: CURRENT_USER_ACCENT },
   rowIdentity: { flex: 1, minWidth: 0 },
   rowNameLine: { flexDirection: "row", alignItems: "center" },
   rowName: {
     flexShrink: 1,
     color: "#F8FAFC",
-    fontSize: 12,
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  rowNameStandard: {
+    color: "#CBD5E1",
+    fontSize: 13,
     fontWeight: "700",
   },
   you: {
-    color: "#38BDF8",
+    color: CURRENT_USER_ACCENT,
     fontSize: 9,
     fontWeight: "700",
     marginLeft: 6,
@@ -347,8 +213,12 @@ const styles = StyleSheet.create({
   rowScore: { minWidth: 62, alignItems: "flex-end", marginLeft: 6 },
   rowScoreValue: {
     color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  rowScoreValueStandard: {
+    color: "#94A3B8",
+    fontSize: 13,
   },
   rowScoreUnit: {
     color: "#64748B",
@@ -356,7 +226,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginTop: 1,
   },
-  accentText: { color: "#38EDD8" },
   empty: {
     width: "100%",
     minHeight: 190,

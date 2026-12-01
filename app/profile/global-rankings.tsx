@@ -33,7 +33,6 @@ export default function GlobalRankingsRoute() {
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab === "home" ? "home" : "gym");
-    setSearch("");
   };
 
   const handleProfilePress = (entry: LeaderboardEntry) => {
@@ -100,6 +99,13 @@ export default function GlobalRankingsRoute() {
           </View>
         </View>
 
+        <StandingCard
+          entry={currentUser}
+          entries={entries}
+          scoreLabel={data?.scoreLabel}
+          scoreUnit={data?.scoreUnit ?? "XP"}
+        />
+        <SearchInput value={search} onChangeText={setSearch} />
         <WorkoutTabs activeTab={activeTab} setActiveTab={handleTabChange} />
         {data?.scoringStatus === "pending" ? (
           <View style={styles.pendingCard}>
@@ -120,24 +126,15 @@ export default function GlobalRankingsRoute() {
               </Text>
             </View>
           </View>
+        ) : isLoading ? (
+          <Text style={styles.loading}>SYNCING RANKING...</Text>
         ) : (
-          <>
-            <StandingCard
-              entry={currentUser}
-              scoreUnit={data?.scoreUnit ?? "XP"}
-            />
-            <SearchInput value={search} onChangeText={setSearch} />
-            {isLoading ? (
-              <Text style={styles.loading}>SYNCING RANKING...</Text>
-            ) : (
-              <LeaderboardList
-                entries={visibleEntries}
-                scoreUnit={data?.scoreUnit ?? "XP"}
-                showPodium={!search.trim()}
-                onSelectEntry={handleProfilePress}
-              />
-            )}
-          </>
+          <LeaderboardList
+            entries={visibleEntries}
+            scoreUnit={data?.scoreUnit ?? "XP"}
+            isSearching={Boolean(search.trim())}
+            onSelectEntry={handleProfilePress}
+          />
         )}
       </KeyboardAwareScrollView>
     </View>
