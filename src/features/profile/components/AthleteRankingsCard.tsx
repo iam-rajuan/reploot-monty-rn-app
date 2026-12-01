@@ -1,19 +1,17 @@
 import { AthleteBoardStanding, RankingContextId } from "@/shared/types/progress";
 import { Text } from "@/shared/components/typography";
 import { typography } from "@/theme/typography";
-import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import {
   ArrowDownRight,
   ArrowUpRight,
-  ChevronRight,
   Dumbbell,
   Equal,
   House,
   Trophy,
 } from "lucide-react-native";
 import React from "react";
-import { Platform, StyleSheet, TouchableOpacity, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 const SURFACE_WASH = [
   "rgba(45,212,191,0.10)",
@@ -39,21 +37,12 @@ export function AthleteRankingsCard({
   boards,
   viewerBoards,
   unit = "XP",
-  onOpenBoard,
 }: {
   boards: Partial<Record<RankingContextId, AthleteBoardStanding>>;
   /** The signed-in user's standing, for the comparison strip. */
   viewerBoards: Partial<Record<RankingContextId, AthleteBoardStanding>>;
   unit?: string;
-  onOpenBoard: (board: RankingContextId) => void;
 }) {
-  const open = (board: RankingContextId) => {
-    if (Platform.OS !== "web") {
-      Haptics.selectionAsync().catch(() => undefined);
-    }
-    onOpenBoard(board);
-  };
-
   return (
     <View style={styles.card}>
       <LinearGradient
@@ -80,7 +69,6 @@ export function AthleteRankingsCard({
             standing={boards[id]}
             viewer={viewerBoards[id]}
             unit={unit}
-            onPress={() => open(id)}
           />
         ))}
       </View>
@@ -94,14 +82,12 @@ function BoardTile({
   standing,
   viewer,
   unit,
-  onPress,
 }: {
   label: string;
   Icon: typeof Dumbbell;
   standing?: AthleteBoardStanding;
   viewer?: AthleteBoardStanding;
   unit: string;
-  onPress: () => void;
 }) {
   const medal = standing ? MEDAL[standing.rank] : undefined;
   const accent = medal ?? MINT;
@@ -117,14 +103,11 @@ function BoardTile({
           : { Icon: Equal, text: "Level with you", color: "#94A3B8" };
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.78}
-      disabled={!standing}
-      onPress={onPress}
-      accessibilityRole="button"
+    <View
+      accessible
       accessibilityLabel={
         standing
-          ? `${label} board, rank ${standing.rank}, ${standing.score} ${unit}.${compare ? ` ${compare.text} you.` : ""} Open ${label} ranking.`
+          ? `${label} board, rank ${standing.rank}, ${standing.score} ${unit}.${compare ? ` ${compare.text} you.` : ""}`
           : `${label} board, not ranked`
       }
       style={[styles.tile, !standing && styles.tileEmpty]}
@@ -146,7 +129,6 @@ function BoardTile({
           <Icon size={13} color={standing ? "#7DD3FC" : "#475569"} strokeWidth={2.4} />
           <Text style={[styles.boardLabel, !standing && styles.muted]}>{label}</Text>
         </View>
-        {standing ? <ChevronRight size={14} color="#64748B" strokeWidth={2.4} /> : null}
       </View>
 
       {/* Rank + score */}
@@ -182,7 +164,7 @@ function BoardTile({
           <Text style={[styles.compareValue, styles.muted]}>—</Text>
         )}
       </View>
-    </TouchableOpacity>
+    </View>
   );
 }
 

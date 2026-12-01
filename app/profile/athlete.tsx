@@ -110,9 +110,6 @@ export default function AthleteProfileRoute() {
           <AthleteRankingsCard
             boards={athlete.boards}
             viewerBoards={viewerBoards}
-            onOpenBoard={(id) =>
-              router.push({ pathname: "/profile/global-rankings", params: { context: id } })
-            }
           />
 
           <QRCodeCard
