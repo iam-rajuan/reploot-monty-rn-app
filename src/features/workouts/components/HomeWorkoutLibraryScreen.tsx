@@ -1,21 +1,16 @@
 import { CustomHeader } from "@/shared/components/navigation/CustomHeader";
 import { XpBadge } from "@/shared/components/ui/XpBadge";
 import * as Haptics from "expo-haptics";
-import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import {
   Activity,
   ArrowRight,
-  Trophy,
   type LucideIcon,
-  Clock,
   Compass,
   Dumbbell,
   Flame,
-  RotateCcw,
-  Sparkles,
   User,
   Zap,
 } from "lucide-react-native";
@@ -32,7 +27,6 @@ import { Text } from "@/shared/components/typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   HOME_WORKOUT_LIBRARY_DATA,
-  HomeChallengeItem,
   HomeWorkoutLibraryData,
   HomeWorkoutSessionItem,
 } from "../data/homeWorkoutLibraryData";
@@ -64,7 +58,6 @@ export interface HomeWorkoutLibraryScreenProps {
   data?: HomeWorkoutLibraryData;
   onBack?: () => void;
   onStartQuest?: () => void;
-  onSelectChallenge?: (challenge: HomeChallengeItem) => void;
   onSelectSession?: (session: HomeWorkoutSessionItem) => void;
 }
 
@@ -74,7 +67,6 @@ export const HomeWorkoutLibraryScreen: React.FC<
   data = HOME_WORKOUT_LIBRARY_DATA,
   onBack,
   onStartQuest,
-  onSelectChallenge,
   onSelectSession,
 }) => {
   const insets = useSafeAreaInsets();
@@ -103,20 +95,6 @@ export const HomeWorkoutLibraryScreen: React.FC<
       router.push({
         pathname: "/workouts/ai-session" as any,
         params: { pathId: data.todayMainQuest.id },
-      });
-    }
-  };
-
-  const handleChallengePress = (challenge: HomeChallengeItem) => {
-    if (Platform.OS !== "web") {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    }
-    if (onSelectChallenge) {
-      onSelectChallenge(challenge);
-    } else {
-      router.push({
-        pathname: "/workouts/ai-session" as any,
-        params: { pathId: challenge.id },
       });
     }
   };
@@ -188,74 +166,21 @@ export const HomeWorkoutLibraryScreen: React.FC<
               </View>
               <Text style={styles.sectionLabel}>CURRENT XP</Text>
             </View>
+            <View style={styles.rankUpPill}>
+              <Text style={styles.rankUpText}>{data.rankUpText}</Text>
+            </View>
           </View>
 
           <View style={styles.xpValueRow}>
             <Text style={styles.xpMainValue}>{data.currentXp}</Text>
             <Text style={styles.xpTotalValue}> / {data.targetXp}</Text>
-            <Text style={styles.rankUpText} numberOfLines={1}>
-              {data.rankUpText}
-            </Text>
           </View>
 
           <LevelXpBar percent={data.progressPercent} />
         </View>
 
-        {/* Upcoming challenges */}
-        <View style={styles.sectionRow}>
-          <View style={styles.sectionLeft}>
-            <View style={styles.iconChip}>
-              <Trophy size={14} color={ACCENT} strokeWidth={2.4} />
-            </View>
-            <Text style={styles.sectionLabel}>UPCOMING CHALLENGES</Text>
-          </View>
-          <TouchableOpacity
-            activeOpacity={0.75}
-            style={styles.viewAll}
-            onPress={() => router.push("/workouts/challenges" as any)}
-            accessibilityRole="button"
-            accessibilityLabel="View all challenges"
-          >
-            <Text style={styles.viewAllText}>ALL</Text>
-            <ArrowRight size={12} color={ACCENT_SOFT} strokeWidth={2.6} />
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.grid}>
-          {data.upcomingChallenges.map((challenge) => (
-            <TouchableOpacity
-              key={challenge.id}
-              activeOpacity={0.85}
-              onPress={() => handleChallengePress(challenge)}
-              style={styles.challengeCard}
-              accessibilityRole="button"
-              accessibilityLabel={`${challenge.title}, ${challenge.dayBadge}`}
-            >
-              <View style={styles.challengeImageWrap}>
-                <Image source={challenge.image} style={styles.challengeImage} contentFit="cover" />
-                <LinearGradient
-                  colors={["rgba(6,8,16,0)", "rgba(17,26,37,0.95)"]}
-                  start={{ x: 0.5, y: 0.4 }}
-                  end={{ x: 0.5, y: 1 }}
-                  style={StyleSheet.absoluteFill}
-                  pointerEvents="none"
-                />
-                <View style={styles.dayBadge}>
-                  <Text style={styles.dayBadgeText}>{challenge.dayBadge}</Text>
-                </View>
-              </View>
-              <View style={styles.challengeContent}>
-                <Text style={styles.challengeTitle} numberOfLines={2}>
-                  {challenge.title}
-                </Text>
-                <XpBadge label={challenge.xp} size="sm" />
-              </View>
-            </TouchableOpacity>
-          ))}
-        </View>
-
         {/* Sessions */}
-        <View style={[styles.sectionRow, styles.sessionsHeader]}>
+        <View style={styles.sectionRow}>
           <View style={styles.sectionLeft}>
             <View style={styles.iconChip}>
               <Dumbbell size={14} color={ACCENT} strokeWidth={2.4} />
@@ -411,12 +336,18 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontVariant: ["tabular-nums"],
   },
+  rankUpPill: {
+    flexShrink: 0,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: "rgba(56,189,248,0.10)",
+    borderWidth: 1,
+    borderColor: "rgba(56,189,248,0.28)",
+  },
   rankUpText: {
     ...typography.badge,
     color: ACCENT_SOFT,
-    marginLeft: "auto",
-    paddingLeft: 8,
-    flexShrink: 1,
   },
 
   // Section headers
@@ -434,67 +365,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
   },
-  sessionsHeader: {
-    marginTop: 26,
-  },
-  viewAll: {
-    height: 30,
-    paddingHorizontal: 11,
-    borderRadius: 15,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: "rgba(56,189,248,0.10)",
-    borderWidth: 1,
-    borderColor: "rgba(56,189,248,0.3)",
-  },
-  viewAllText: {
-    ...typography.badge,
-    color: ACCENT_SOFT,
-  },
-
-  // Challenge cards
-  challengeCard: {
-    width: (width - 54) / 2,
-    borderRadius: 22,
-    overflow: "hidden",
-    backgroundColor: "#111A25",
-    borderWidth: 1,
-    borderColor: "rgba(56,189,248,0.18)",
-  },
-  challengeImageWrap: {
-    height: 104,
-  },
-  challengeImage: {
-    ...StyleSheet.absoluteFill,
-  },
-  dayBadge: {
-    position: "absolute",
-    top: 10,
-    left: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    backgroundColor: "rgba(7,11,21,0.6)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.18)",
-  },
-  dayBadgeText: {
-    ...typography.badge,
-    color: "#E2E8F0",
-  },
-  challengeContent: {
-    padding: 12,
-    paddingTop: 8,
-    gap: 8,
-  },
-  challengeTitle: {
-    ...typography.cardTitle,
-    fontSize: 14,
-    lineHeight: 18,
-    color: "#F8FAFC",
-  },
-
   // Session cards
   sessionCard: {
     width: (width - 54) / 2,

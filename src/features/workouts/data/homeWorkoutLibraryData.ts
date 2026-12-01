@@ -46,7 +46,7 @@ export interface HomeWorkoutLibraryData {
 export const HOME_WORKOUT_LIBRARY_DATA: HomeWorkoutLibraryData = {
   currentXp: "1,250",
   targetXp: "2,500",
-  rankUpText: "RANK UP IN\n1,250",
+  rankUpText: "RANK UP IN 1,250 XP",
   progressPercent: 50,
   todayMainQuest: {
     id: "neon-bodyweight-blitz",
