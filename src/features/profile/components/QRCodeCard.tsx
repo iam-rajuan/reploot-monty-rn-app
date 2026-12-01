@@ -23,7 +23,19 @@ const SURFACE_WASH = [
   "rgba(255,255,255,0.02)",
 ] as const;
 
-export const QRCodeCard = () => {
+export interface AthletePassData {
+  name: string;
+  athleteCode: string;
+  profileUrl: string;
+  level?: number;
+  tier?: string;
+}
+
+/**
+ * Athlete pass with a scannable QR. Without `athlete` it shows the signed-in
+ * user's pass; with it, another athlete's public pass.
+ */
+export const QRCodeCard = ({ athlete }: { athlete?: AthletePassData } = {}) => {
   const { width } = useWindowDimensions();
   const qrSize = width <= 430 ? 196 : 216;
   const user = useAppSelector((state) => state.auth.user);
@@ -31,9 +43,13 @@ export const QRCodeCard = () => {
   const progression = useProgressionSnapshot();
   const [shareOpen, setShareOpen] = useState(false);
 
-  const name = user?.fullName || "Athlete";
-  const athleteId = "KX-8821";
-  const athleteUrl = `https://reploot.app/athlete/alex-rivers?id=${athleteId}`;
+  const isOwn = !athlete;
+  const name = athlete?.name ?? (user?.fullName || "Athlete");
+  const athleteId = athlete?.athleteCode ?? "KX-8821";
+  const athleteUrl =
+    athlete?.profileUrl ?? `https://reploot.app/athlete/alex-rivers?id=${athleteId}`;
+  const level = athlete ? athlete.level : xp?.currentLevel;
+  const tier = athlete ? athlete.tier : progression.tier.displayName;
   const dateLabel = new Date()
     .toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
     .toUpperCase();
@@ -83,7 +99,7 @@ export const QRCodeCard = () => {
         activeOpacity={0.85}
         style={styles.primaryBtn}
         accessibilityRole="button"
-        accessibilityLabel="Share athlete pass"
+        accessibilityLabel={isOwn ? "Share athlete pass" : `Share ${name}'s profile`}
       >
         <LinearGradient
           colors={BUTTON_GRADIENT}
@@ -101,14 +117,20 @@ export const QRCodeCard = () => {
         <View>
           <Share2 size={15} color="#FFFFFF" strokeWidth={2.4} />
         </View>
-        <Text style={styles.primaryBtnText}>SHARE ATHLETE PASS</Text>
+        <Text style={styles.primaryBtnText}>
+          {isOwn ? "SHARE ATHLETE PASS" : "SHARE PROFILE"}
+        </Text>
       </TouchableOpacity>
 
       <ShareImageSheet
         visible={shareOpen}
         onClose={() => setShareOpen(false)}
-        title="Your athlete pass"
-        shareText={`Train with me on REPLOOT — ${name} · #${athleteId}\n${athleteUrl}`}
+        title={isOwn ? "Your athlete pass" : `${name}'s athlete pass`}
+        shareText={
+          isOwn
+            ? `Train with me on REPLOOT — ${name} · #${athleteId}\n${athleteUrl}`
+            : `Check out ${name} on REPLOOT · #${athleteId}\n${athleteUrl}`
+        }
         filename="reploot-athlete-pass"
         renderCard={(ref, theme) => (
           <AthletePassShareCard
@@ -118,8 +140,8 @@ export const QRCodeCard = () => {
             name={name}
             athleteId={athleteId}
             url={athleteUrl}
-            level={xp?.currentLevel}
-            tier={progression.tier.displayName}
+            level={level}
+            tier={tier}
           />
         )}
       />

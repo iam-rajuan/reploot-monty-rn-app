@@ -6,8 +6,10 @@ import {
   mockProgressReport,
   mockXPProgress,
 } from "@/mocks/progress.mock";
+import { buildMockAthleteProfile } from "@/mocks/athletes.mock";
 import {
   Achievement,
+  AthleteProfile,
   LeaderboardEntry,
   PersonalRecord,
   ProgressReport,
@@ -26,6 +28,10 @@ export const progressService = {
 
   getAchievements: async (): Promise<Achievement[]> => {
     return simulateDelay(mockAchievements);
+  },
+
+  getAthleteProfile: async (userId: string): Promise<AthleteProfile | null> => {
+    return simulateDelay(buildMockAthleteProfile(userId));
   },
 
   getLeaderboard: async (): Promise<LeaderboardEntry[]> => {

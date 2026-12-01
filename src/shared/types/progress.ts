@@ -103,3 +103,33 @@ export interface ProgressReport {
     completionPercent: number;
   }[];
 }
+
+/** Board standing shown on a public athlete profile. */
+export interface AthleteBoardStanding {
+  rank: number;
+  score: number;
+}
+
+/**
+ * Public view of another athlete. Contains only shareable information —
+ * no email, plan, payments or settings.
+ */
+export interface AthleteProfile {
+  userId: string;
+  fullName: string;
+  avatarUrl?: string;
+  isCurrentUser: boolean;
+  /** Public athlete pass code, e.g. "KX-8821". */
+  athleteCode: string;
+  profileUrl: string;
+  level: number;
+  levelXp: number;
+  nextLevelXp: number;
+  tierName: string;
+  tierColor: string;
+  dayStreak: number;
+  totalWorkouts: number;
+  memberSince: string;
+  badges: Achievement[];
+  boards: Partial<Record<RankingContextId, AthleteBoardStanding>>;
+}

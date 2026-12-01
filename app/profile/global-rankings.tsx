@@ -3,7 +3,7 @@ import { useRankingContext } from "@/hooks/queries/useProgress";
 import { LeaderboardEntry, RankingContextId } from "@/shared/types/progress";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Clock3, Gamepad2, ShieldCheck } from "lucide-react-native";
+import { Clock3, ShieldCheck } from "lucide-react-native";
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/shared/components/typography";
@@ -86,10 +86,6 @@ export default function GlobalRankingsRoute() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.titleSection}>
-          <View style={styles.titleEyebrow}>
-            <Gamepad2 size={14} color="#38EDD8" />
-            <Text style={styles.titleEyebrowText}>CHALLENGE ARENA</Text>
-          </View>
           <View style={styles.maskedTitleWrapper}>
             <View style={styles.maskedTitleView}>
               <View style={styles.maskWrapper}>
@@ -174,12 +170,6 @@ const styles = StyleSheet.create({
   titleSection: {
     marginTop: 2,
     marginBottom: 18,
-  },
-  titleEyebrow: { flexDirection: "row", alignItems: "center", marginBottom: 7 },
-  titleEyebrowText: {
-    ...typography.overline,
-    color: "#38EDD8",
-    marginLeft: 7,
   },
   maskedTitleWrapper: {
     height: 40,

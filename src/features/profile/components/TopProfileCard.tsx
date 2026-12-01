@@ -1,4 +1,5 @@
 import { useAchievements, useLeaderboard, useXPProgress } from "@/hooks/queries/useProgress";
+import { Achievement } from "@/shared/types/progress";
 import { LevelXpBar, useProgressionSnapshot } from "@/features/progression";
 import { useAppSelector } from "@/store/hooks";
 import { badgeIconFor } from "@/shared/constants/badgeIcons";
@@ -26,41 +27,52 @@ const defaultAvatar = require("../../../../assets/avatar/sample-athlete-profile.
 
 const format = (value: number) => new Intl.NumberFormat().format(value);
 
-export const TopProfileCard = () => {
-  const router = useRouter();
-  const user = useAppSelector((state) => state.auth.user);
-  const { data: xp } = useXPProgress();
-  const progression = useProgressionSnapshot();
-  const { data: leaderboard } = useLeaderboard();
-  const { data: achievements } = useAchievements();
-  const userRank = leaderboard?.find((entry) => entry.isCurrentUser);
-  const earnedBadges = useMemo(
-    () =>
-      (achievements ?? [])
-        .filter((achievement) => achievement.isUnlocked)
-        .sort(
-          (left, right) =>
-            new Date(right.unlockedAt ?? 0).getTime() -
-            new Date(left.unlockedAt ?? 0).getTime(),
-        ),
-    [achievements],
-  );
-  const previewBadges = earnedBadges.slice(0, 5);
-  const additionalBadges = Math.max(0, earnedBadges.length - previewBadges.length);
-  const xpRatio = xp?.nextLevelXP ? Math.min(1, xp.currentXP / xp.nextLevelXP) : 0;
+export interface ProfileCardStat {
+  key: string;
+  value: React.ReactNode;
+  label: string;
+}
 
-  const navigate = (path: "/profile/edit-profile" | "/achievements") => {
-    if (Platform.OS !== "web") {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    }
-    router.push(path);
-  };
+export interface ProfileCardViewProps {
+  name: string;
+  avatarUrl?: string;
+  /** Small label above the name. */
+  kicker?: string;
+  tierLabel: string;
+  dayStreak?: number;
+  stats: ProfileCardStat[];
+  xp?: { current: number; next: number };
+  badges: Achievement[];
+  /** Total unlocked badges (defaults to badges.length). */
+  badgeTotal?: number;
+  /** When set, the achievements row links somewhere (own profile only). */
+  onPressBadges?: () => void;
+  emptyBadgesText?: string;
+  /** Terminal action, e.g. Edit Profile. */
+  action?: React.ReactNode;
+}
 
-  const stats = [
-    { key: "level", value: xp?.currentLevel ?? "—", label: "LEVEL" },
-    { key: "rank", value: userRank ? `#${userRank.rank}` : "—", label: "GLOBAL RANK" },
-    { key: "badges", value: earnedBadges.length, label: "BADGES" },
-  ];
+/**
+ * Presentational athlete card, the profile-card design reference. Used for
+ * the signed-in user (TopProfileCard) and for other athletes' public profiles.
+ */
+export function ProfileCardView({
+  name,
+  avatarUrl,
+  kicker = "ATHLETE PROFILE",
+  tierLabel,
+  dayStreak,
+  stats,
+  xp,
+  badges,
+  badgeTotal,
+  onPressBadges,
+  emptyBadgesText = "No badges earned yet.",
+  action,
+}: ProfileCardViewProps) {
+  const previewBadges = badges.slice(0, 5);
+  const additionalBadges = Math.max(0, (badgeTotal ?? badges.length) - previewBadges.length);
+  const xpRatio = xp?.next ? Math.min(1, xp.current / xp.next) : 0;
 
   return (
     <View style={styles.card}>
@@ -83,7 +95,7 @@ export const TopProfileCard = () => {
           />
           <View style={styles.avatarInner}>
             <Image
-              source={user?.avatarUrl ? { uri: user.avatarUrl } : defaultAvatar}
+              source={avatarUrl ? { uri: avatarUrl } : defaultAvatar}
               style={styles.avatar}
               contentFit="cover"
             />
@@ -91,21 +103,21 @@ export const TopProfileCard = () => {
         </View>
 
         <View style={styles.identity}>
-          <Text style={styles.kicker}>ATHLETE PROFILE</Text>
+          <Text style={styles.kicker}>{kicker}</Text>
           <Text style={styles.name} numberOfLines={1}>
-            {user?.fullName || "Athlete"}
+            {name}
           </Text>
           <View style={styles.chipsRow}>
             <View style={styles.chip}>
               <Medal size={11} color={ACCENT_SOFT} strokeWidth={2.4} />
               <Text style={styles.chipText} numberOfLines={1}>
-                {progression.tier.displayName}
+                {tierLabel}
               </Text>
             </View>
             <View style={styles.chip}>
               <Flame size={11} color={ACCENT_SOFT} strokeWidth={2.4} />
               <Text style={styles.chipText} numberOfLines={1}>
-                {xp?.dayStreak ?? "—"} DAY STREAK
+                {dayStreak ?? "—"} DAY STREAK
               </Text>
             </View>
           </View>
@@ -134,8 +146,8 @@ export const TopProfileCard = () => {
           <Text style={styles.xpValue}>
             {xp ? (
               <>
-                {format(xp.currentXP)}
-                <Text style={styles.xpTotal}> / {format(xp.nextLevelXP)}</Text>
+                {format(xp.current)}
+                <Text style={styles.xpTotal}> / {format(xp.next)}</Text>
               </>
             ) : (
               "…"
@@ -152,17 +164,19 @@ export const TopProfileCard = () => {
             <Award size={13} color={ACCENT} strokeWidth={2.6} />
             <Text style={styles.sectionLabel}>ACHIEVEMENTS</Text>
           </View>
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => navigate("/achievements")}
-            style={styles.linkChip}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel="View all achievements"
-          >
-            <Text style={styles.linkChipText}>VIEW ALL</Text>
-            <ChevronRight size={12} color={ACCENT_SOFT} strokeWidth={2.6} />
-          </TouchableOpacity>
+          {onPressBadges ? (
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={onPressBadges}
+              style={styles.linkChip}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="View all achievements"
+            >
+              <Text style={styles.linkChipText}>VIEW ALL</Text>
+              <ChevronRight size={12} color={ACCENT_SOFT} strokeWidth={2.6} />
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         {previewBadges.length ? (
@@ -171,10 +185,11 @@ export const TopProfileCard = () => {
               <TouchableOpacity
                 key={badge.id}
                 activeOpacity={0.75}
-                accessibilityRole="button"
-                accessibilityLabel={`View ${badge.title} achievement`}
+                disabled={!onPressBadges}
+                accessibilityRole={onPressBadges ? "button" : "image"}
+                accessibilityLabel={`${badge.title} achievement`}
                 style={styles.badge}
-                onPress={() => navigate("/achievements")}
+                onPress={onPressBadges}
               >
                 <Image
                   source={badgeIconFor(badge.iconType ?? badge.iconName)}
@@ -190,36 +205,104 @@ export const TopProfileCard = () => {
             ) : null}
           </View>
         ) : (
-          <Text style={styles.emptyBadges}>Complete your first workout to earn a badge.</Text>
+          <Text style={styles.emptyBadges}>{emptyBadgesText}</Text>
         )}
       </View>
 
-      <TouchableOpacity
-        activeOpacity={0.85}
-        style={styles.primaryBtn}
-        onPress={() => navigate("/profile/edit-profile")}
-        accessibilityRole="button"
-        accessibilityLabel="Edit profile"
-      >
-        <LinearGradient
-          colors={BUTTON_GRADIENT}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-        <LinearGradient
-          colors={SHEEN}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
-          style={styles.primarySheen}
-          pointerEvents="none"
-        />
-        <Text style={styles.primaryBtnText}>EDIT PROFILE</Text>
-        <View style={styles.primaryTrail}>
-          <ChevronRight size={14} color="#FFFFFF" strokeWidth={2.6} />
-        </View>
-      </TouchableOpacity>
+      {action}
     </View>
+  );
+}
+
+/** Full-width gradient action used as the profile card's terminal button. */
+export function ProfilePrimaryButton({
+  label,
+  onPress,
+  icon,
+}: {
+  label: string;
+  onPress: () => void;
+  icon?: React.ReactNode;
+}) {
+  return (
+    <TouchableOpacity
+      activeOpacity={0.85}
+      style={styles.primaryBtn}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <LinearGradient
+        colors={BUTTON_GRADIENT}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <LinearGradient
+        colors={SHEEN}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.primarySheen}
+        pointerEvents="none"
+      />
+      <Text style={styles.primaryBtnText}>{label}</Text>
+      <View style={styles.primaryTrail}>
+        {icon ?? <ChevronRight size={14} color="#FFFFFF" strokeWidth={2.6} />}
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+/** Signed-in user's card on the Profile tab. */
+export const TopProfileCard = () => {
+  const router = useRouter();
+  const user = useAppSelector((state) => state.auth.user);
+  const { data: xp } = useXPProgress();
+  const progression = useProgressionSnapshot();
+  const { data: leaderboard } = useLeaderboard();
+  const { data: achievements } = useAchievements();
+  const userRank = leaderboard?.find((entry) => entry.isCurrentUser);
+  const earnedBadges = useMemo(
+    () =>
+      (achievements ?? [])
+        .filter((achievement) => achievement.isUnlocked)
+        .sort(
+          (left, right) =>
+            new Date(right.unlockedAt ?? 0).getTime() -
+            new Date(left.unlockedAt ?? 0).getTime(),
+        ),
+    [achievements],
+  );
+
+  const navigate = (path: "/profile/edit-profile" | "/achievements") => {
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    }
+    router.push(path);
+  };
+
+  return (
+    <ProfileCardView
+      name={user?.fullName || "Athlete"}
+      avatarUrl={user?.avatarUrl}
+      tierLabel={progression.tier.displayName}
+      dayStreak={xp?.dayStreak}
+      stats={[
+        { key: "level", value: xp?.currentLevel ?? "—", label: "LEVEL" },
+        { key: "rank", value: userRank ? `#${userRank.rank}` : "—", label: "GLOBAL RANK" },
+        { key: "badges", value: earnedBadges.length, label: "BADGES" },
+      ]}
+      xp={xp ? { current: xp.currentXP, next: xp.nextLevelXP } : undefined}
+      badges={earnedBadges}
+      onPressBadges={() => navigate("/achievements")}
+      emptyBadgesText="Complete your first workout to earn a badge."
+      action={
+        <ProfilePrimaryButton
+          label="EDIT PROFILE"
+          onPress={() => navigate("/profile/edit-profile")}
+        />
+      }
+    />
   );
 };
 

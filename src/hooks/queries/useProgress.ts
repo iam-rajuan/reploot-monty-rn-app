@@ -43,3 +43,11 @@ export function useWeeklyReport() {
     queryFn: () => progressService.getWeeklyReport(),
   });
 }
+
+export function useAthleteProfile(userId?: string) {
+  return useQuery({
+    queryKey: queryKeys.leaderboard.athlete(userId ?? ""),
+    queryFn: () => progressService.getAthleteProfile(userId ?? ""),
+    enabled: Boolean(userId),
+  });
+}

@@ -59,6 +59,8 @@ export const queryKeys = {
     rankingContext: (context: "gym" | "home") =>
       [...queryKeys.leaderboard.all, "ranking-context", context] as const,
     friends: () => [...queryKeys.leaderboard.all, "friends"] as const,
+    athlete: (userId: string) =>
+      [...queryKeys.leaderboard.all, "athlete", userId] as const,
   },
   challenges: {
     all: ["challenges"] as const,
