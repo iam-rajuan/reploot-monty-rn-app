@@ -25,6 +25,8 @@ import { Text } from "@/shared/components/typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { typography } from "@/theme/typography";
 import { XP_COLORS } from "@/theme/xp";
+import { badgeIconFor } from "@/shared/constants/badgeIcons";
+import { Achievement } from "@/shared/types/progress";
 import { ScreenBackground } from "@/shared/components/layout/ScreenBackground";
 
 // One accent for the whole page.
@@ -38,38 +40,22 @@ const SURFACE_WASH = [
   "rgba(255,255,255,0.02)",
 ] as const;
 
-// 3D badge art: Microsoft Fluent Emoji (MIT) — see assets/badges/LICENSE-fluent-emoji.txt
-const BADGE_ICONS: Record<BadgeItem["type"], number> = {
-  medal: require("../assets/badges/medal.png"),
-  lightning: require("../assets/badges/lightning.png"),
-  drop: require("../assets/badges/drop.png"),
-  flame: require("../assets/badges/flame.png"),
-  arm: require("../assets/badges/arm.png"),
-  salad: require("../assets/badges/salad.png"),
-  ribbon: require("../assets/badges/ribbon.png"),
-  trophy: require("../assets/badges/trophy.png"),
-};
 
 // 3 equal columns inside the 20px page padding.
 const BADGE_GAP = 10;
+
+/** What a badge's progress counts, for the Next Up card. */
+const PROGRESS_UNIT: Record<Achievement["category"], string> = {
+  streak: "DAYS",
+  workout: "WORKOUTS",
+  accuracy: "SETS",
+  nutrition: "DAYS",
+  level: "WORKOUTS",
+  special: "STEPS",
+};
 const BADGE_WIDTH = Math.floor((Dimensions.get("window").width - 40 - BADGE_GAP * 2) / 3);
 
-const MILESTONE = { label: "25 Workouts", done: 25, total: 25, xp: 500 };
 
-interface BadgeItem {
-  id: string;
-  name: string;
-  type:
-    | "medal"
-    | "lightning"
-    | "drop"
-    | "flame"
-    | "arm"
-    | "salad"
-    | "ribbon"
-    | "trophy";
-  glowColor: string;
-}
 
 
 export default function AchievementsRoute() {
@@ -95,6 +81,10 @@ function AchievementsScreen() {
         .sort((x, y) => y.progressPercent - x.progressPercent),
     };
   }, [achievements]);
+  const total = unlocked.length + locked.length;
+  // Closest locked badge (locked is sorted by progress, highest first).
+  const next = locked[0];
+  const allDone = total > 0 && !next;
 
   const triggerHaptic = (
     style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light,
@@ -104,9 +94,11 @@ function AchievementsScreen() {
     }
   };
 
-  const handleStartWorkout = () => {
+  const handleGoToProfile = () => {
     triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
-    router.push("/workouts");
+    // `navigate` returns to the existing tabs and selects Profile instead of
+    // stacking a second copy (this page is usually opened from Profile).
+    router.navigate("/(tabs)/profile");
   };
 
   return (
@@ -140,57 +132,79 @@ function AchievementsScreen() {
           </Text>
         </View>
 
-        {/* Milestone */}
-        <View style={styles.card}>
-          <LinearGradient
-            colors={SURFACE_WASH}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          />
-          <View style={styles.milestoneRow}>
-            <View style={styles.milestoneMedal}>
-              <Image
-                source={BADGE_ICONS.trophy}
-                style={styles.milestoneIcon}
-                contentFit="contain"
-              />
-            </View>
-            <View style={styles.milestoneCopy}>
-              <Text style={styles.kicker}>MONTHLY MILESTONE</Text>
-              <Text style={styles.milestoneTitle}>{MILESTONE.label}</Text>
-              <View style={styles.milestoneMeta}>
-                <View style={styles.donePill}>
-                  <Check size={10} color="#FFFFFF" strokeWidth={3.4} />
-                  <Text style={styles.donePillText}>COMPLETE</Text>
+        {/* Next up: the badge closest to unlocking, from live data */}
+        {total > 0 ? (
+          <View style={styles.card}>
+            <LinearGradient
+              colors={SURFACE_WASH}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+            />
+            <View style={styles.milestoneRow}>
+              <View style={styles.milestoneMedal}>
+                <Image
+                  source={badgeIconFor(next ? next.iconType ?? next.iconName : "trophy")}
+                  style={styles.milestoneIcon}
+                  contentFit="contain"
+                />
+              </View>
+              <View style={styles.milestoneCopy}>
+                <Text style={styles.kicker}>{next ? "NEXT UP" : "COLLECTION COMPLETE"}</Text>
+                <Text style={styles.milestoneTitle} numberOfLines={1}>
+                  {next ? next.title : "All badges unlocked"}
+                </Text>
+                <View style={styles.milestoneMeta}>
+                  <View style={styles.donePill}>
+                    {next ? null : <Check size={10} color="#FFFFFF" strokeWidth={3.4} />}
+                    <Text style={styles.donePillText}>
+                      {next ? `${next.progressPercent}% DONE` : "COMPLETE"}
+                    </Text>
+                  </View>
+                  <XpBadge
+                    label={next ? next.xpReward : unlocked.reduce((sum, a) => sum + a.xpReward, 0)}
+                    size="sm"
+                  />
                 </View>
-                <XpBadge label={MILESTONE.xp} size="sm" />
+              </View>
+            </View>
+
+            <View style={styles.progressBlock}>
+              <View style={styles.progressLabels}>
+                <Text style={styles.progressLabel}>
+                  {next ? PROGRESS_UNIT[next.category] : "BADGES"}
+                </Text>
+                <Text style={styles.progressValue}>
+                  {next && next.targetProgress ? (
+                    <>
+                      {next.currentProgress ?? 0}
+                      <Text style={styles.progressTotal}> / {next.targetProgress}</Text>
+                    </>
+                  ) : next ? (
+                    `${next.progressPercent}%`
+                  ) : (
+                    <>
+                      {unlocked.length}
+                      <Text style={styles.progressTotal}> / {total}</Text>
+                    </>
+                  )}
+                </Text>
+              </View>
+              <View style={styles.progressBarTrack}>
+                <LinearGradient
+                  colors={["#6366F1", "#4F9DFB", "#38BDF8"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={[
+                    styles.progressBarFill,
+                    { width: `${Math.max(3, next ? next.progressPercent : 100)}%` },
+                  ]}
+                />
               </View>
             </View>
           </View>
-
-          <View style={styles.progressBlock}>
-            <View style={styles.progressLabels}>
-              <Text style={styles.progressLabel}>SESSIONS</Text>
-              <Text style={styles.progressValue}>
-                {MILESTONE.done}
-                <Text style={styles.progressTotal}> / {MILESTONE.total}</Text>
-              </Text>
-            </View>
-            <View style={styles.progressBarTrack}>
-              <LinearGradient
-                colors={["#6366F1", "#4F9DFB", "#38BDF8"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={[
-                  styles.progressBarFill,
-                  { width: `${Math.min(100, (MILESTONE.done / MILESTONE.total) * 100)}%` },
-                ]}
-              />
-            </View>
-          </View>
-        </View>
+        ) : null}
 
         {/* Unlocked badges */}
         <SectionHeader Icon={Award} title="UNLOCKED BADGES" count={unlocked.length} />
@@ -211,9 +225,9 @@ function AchievementsScreen() {
         <TouchableOpacity
           activeOpacity={0.85}
           style={styles.primaryBtn}
-          onPress={handleStartWorkout}
+          onPress={handleGoToProfile}
           accessibilityRole="button"
-          accessibilityLabel="Start today's workout"
+          accessibilityLabel="View my profile"
         >
           <LinearGradient
             colors={BUTTON_GRADIENT}
@@ -228,7 +242,7 @@ function AchievementsScreen() {
             style={styles.primarySheen}
             pointerEvents="none"
           />
-          <Text style={styles.primaryBtnText}>START TODAY'S WORKOUT</Text>
+          <Text style={styles.primaryBtnText}>VIEW MY PROFILE</Text>
           <View style={styles.primaryTrail}>
             <ArrowRight size={14} color="#FFFFFF" strokeWidth={2.6} />
           </View>
