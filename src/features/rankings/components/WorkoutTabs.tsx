@@ -52,35 +52,36 @@ function RankingTab({
   Icon: typeof Dumbbell;
   onPress: () => void;
 }) {
-  // Visuals sit on an inner View: Pressable style functions are dropped on
-  // native in this app (NativeWind interop).
+  // The tab keeps the same children and style keys in both states; only
+  // colours/opacity change. Mounting or unmounting the gradient layers when
+  // the selection changed left the deselected tab blank on Android.
   return (
     <Pressable
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
+      accessibilityLabel={`${label} ranking`}
       onPress={onPress}
       style={styles.pressable}
     >
-      <View style={[styles.tab, active && styles.tabActive]}>
-        {active && (
-          <>
-            <LinearGradient
-              colors={ACTIVE_GRADIENT}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={StyleSheet.absoluteFill}
-            />
-            <LinearGradient
-              pointerEvents="none"
-              colors={SHEEN}
-              start={{ x: 0.5, y: 0 }}
-              end={{ x: 0.5, y: 1 }}
-              style={styles.sheen}
-            />
-          </>
-        )}
+      <View style={[styles.tab, active ? styles.tabActive : styles.tabIdle]}>
+        <LinearGradient
+          pointerEvents="none"
+          colors={ACTIVE_GRADIENT}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[StyleSheet.absoluteFill, { opacity: active ? 1 : 0 }]}
+        />
+        <LinearGradient
+          pointerEvents="none"
+          colors={SHEEN}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+          style={[styles.sheen, { opacity: active ? 1 : 0 }]}
+        />
         <Icon size={15} color={active ? "#FFFFFF" : "#94A3B8"} strokeWidth={2.4} />
-        <Text style={[styles.label, active && styles.activeLabel]}>{label}</Text>
+        <Text style={[styles.label, { color: active ? "#FFFFFF" : "#94A3B8" }]}>
+          {label}
+        </Text>
       </View>
     </Pressable>
   );
@@ -98,20 +99,20 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(56,189,248,0.18)",
   },
-  pressable: { flex: 1 },
+  pressable: { flex: 1, height: "100%" },
   tab: {
     flex: 1,
+    height: "100%",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
     borderRadius: 12,
+    borderWidth: 1,
     overflow: "hidden",
   },
-  tabActive: {
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.18)",
-  },
+  tabActive: { borderColor: "rgba(255,255,255,0.18)" },
+  tabIdle: { borderColor: "transparent" },
   sheen: {
     position: "absolute",
     top: 0,
@@ -121,10 +122,8 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.buttonSmall,
-    color: "#94A3B8",
     letterSpacing: 1,
   },
-  activeLabel: { color: "#FFFFFF" },
 });
 
 export default WorkoutTabs;

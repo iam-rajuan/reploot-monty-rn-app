@@ -9,10 +9,13 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "@/shared/components/typography";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LeaderboardList } from "./_components/LeaderboardList";
-import { SearchInput } from "./_components/SearchInput";
-import { StandingCard } from "./_components/StandingCard";
-import { WorkoutTabs } from "./_components/WorkoutTabs";
+import {
+  GlobalSearchResults,
+  LeaderboardList,
+  SearchInput,
+  StandingCard,
+  WorkoutTabs,
+} from "@/features/rankings";
 import { typography } from "@/theme/typography";
 import { ScreenBackground } from "@/shared/components/layout/ScreenBackground";
 
@@ -24,23 +27,30 @@ export default function GlobalRankingsRoute() {
     params.context === "home" ? "home" : "gym";
   const [activeTab, setActiveTab] = useState<RankingContextId>(initialContext);
   const [search, setSearch] = useState("");
-  const { data, isLoading } = useRankingContext(activeTab);
+  // Both boards are loaded so search can cover Gym and Home together.
+  const gymQuery = useRankingContext("gym");
+  const homeQuery = useRankingContext("home");
+  const { data, isLoading } = activeTab === "home" ? homeQuery : gymQuery;
   const entries = data?.entries ?? [];
-  const visibleEntries = entries.filter((entry) =>
-    entry.fullName.toLowerCase().includes(search.trim().toLowerCase()),
-  );
   const currentUser = entries.find((entry) => entry.isCurrentUser);
+  const isSearching = search.trim().length > 0;
+  // A board whose scoring is still pending has no ranks to search.
+  const searchableEntries = (ctx?: typeof data) =>
+    ctx && ctx.scoringStatus !== "pending" ? ctx.entries : [];
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab === "home" ? "home" : "gym");
   };
 
-  const handleProfilePress = (entry: LeaderboardEntry) => {
+  const handleProfilePress = (
+    entry: LeaderboardEntry,
+    context: RankingContextId = activeTab,
+  ) => {
     if (entry.isCurrentUser) router.push("/(tabs)/profile");
     else
       router.push({
         pathname: "/profile/athlete" as any,
-        params: { userId: entry.userId, context: activeTab },
+        params: { userId: entry.userId, context },
       });
   };
 
@@ -62,7 +72,6 @@ export default function GlobalRankingsRoute() {
         title=""
         showBackButton={true}
         onPressBack={handleBack}
-        showSearch={true}
         showNotifications={true}
         showAvatar={true}
         transparent={true}
@@ -99,42 +108,56 @@ export default function GlobalRankingsRoute() {
           </View>
         </View>
 
-        <StandingCard
-          entry={currentUser}
-          entries={entries}
-          scoreLabel={data?.scoreLabel}
-          scoreUnit={data?.scoreUnit ?? "XP"}
-        />
         <SearchInput value={search} onChangeText={setSearch} />
-        <WorkoutTabs activeTab={activeTab} setActiveTab={handleTabChange} />
-        {data?.scoringStatus === "pending" ? (
-          <View style={styles.pendingCard}>
-            <View style={styles.pendingIcon}>
-              <Clock3 size={24} color="#38EDD8" />
-            </View>
-            <Text style={styles.pendingKicker}>HOME CHALLENGE RANKING</Text>
-            <Text style={styles.pendingTitle}>SCORING RULES IN REVIEW</Text>
-            <Text style={styles.pendingBody}>
-              This ranking space is ready for Home challenges. Results will stay
-              separate from Gym rankings, and no comparison formula will be
-              shown until the backend rule is approved.
-            </Text>
-            <View style={styles.pendingSafety}>
-              <ShieldCheck size={14} color="#A7F3E8" />
-              <Text style={styles.pendingSafetyText}>
-                NO PLACEHOLDER CONVERSION APPLIED
-              </Text>
-            </View>
-          </View>
-        ) : isLoading ? (
-          <Text style={styles.loading}>SYNCING RANKING...</Text>
-        ) : (
-          <LeaderboardList
-            entries={visibleEntries}
-            scoreUnit={data?.scoreUnit ?? "XP"}
-            isSearching={Boolean(search.trim())}
-            onSelectEntry={handleProfilePress}
+
+        {isSearching ? (
+          <GlobalSearchResults
+            query={search}
+            gymEntries={searchableEntries(gymQuery.data)}
+            homeEntries={searchableEntries(homeQuery.data)}
+            preferredContext={activeTab}
+            onSelect={handleProfilePress}
           />
+        ) : (
+          <>
+            <WorkoutTabs activeTab={activeTab} setActiveTab={handleTabChange} />
+            {data?.scoringStatus === "pending" ? (
+              <View style={styles.pendingCard}>
+                <View style={styles.pendingIcon}>
+                  <Clock3 size={24} color="#38EDD8" />
+                </View>
+                <Text style={styles.pendingKicker}>HOME CHALLENGE RANKING</Text>
+                <Text style={styles.pendingTitle}>SCORING RULES IN REVIEW</Text>
+                <Text style={styles.pendingBody}>
+                  This ranking space is ready for Home challenges. Results will
+                  stay separate from Gym rankings, and no comparison formula
+                  will be shown until the backend rule is approved.
+                </Text>
+                <View style={styles.pendingSafety}>
+                  <ShieldCheck size={14} color="#A7F3E8" />
+                  <Text style={styles.pendingSafetyText}>
+                    NO PLACEHOLDER CONVERSION APPLIED
+                  </Text>
+                </View>
+              </View>
+            ) : isLoading ? (
+              <Text style={styles.loading}>SYNCING RANKING...</Text>
+            ) : (
+              <>
+                <StandingCard
+                  entry={currentUser}
+                  entries={entries}
+                  scoreLabel={data?.scoreLabel}
+                  scoreUnit={data?.scoreUnit ?? "XP"}
+                />
+                <LeaderboardList
+                  entries={entries}
+                  scoreUnit={data?.scoreUnit ?? "XP"}
+                  onSelectEntry={(entry) => handleProfilePress(entry)}
+                />
+              </>
+            )}
+          </>
         )}
       </KeyboardAwareScrollView>
     </View>
