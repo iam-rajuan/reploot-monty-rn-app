@@ -19,3 +19,5 @@ export * from "./AuthFooter";
 export * from "./ForgotPasswordRequestStep";
 export * from "./ForgotPasswordCheckEmailStep";
 export * from "./ForgotPasswordNewPasswordStep";
+export * from "./AuthPrimaryButton";
+export * from "./AuthSocialRow";

@@ -1,23 +1,26 @@
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { Lock, Mail, ShieldCheck, User } from "lucide-react-native";
+import { CircleAlert, CircleCheck, Mail, User } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/shared/components/typography";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
-  AppleIcon,
   ArrowheadDecoration,
   AuthDarkPillInput,
   AuthHeader,
-  GoogleIcon,
+  AuthPrimaryButton,
+  AuthSocialRow,
   SignUpBackground,
-  WarmSparkleDecoration,
 } from "@/features/auth";
 import { typography } from "@/theme/typography";
+
+const tapLight = () => {
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+};
 
 export default function SignUpRoute() {
   const router = useRouter();
@@ -28,12 +31,11 @@ export default function SignUpRoute() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
+  const showMatchHint = confirmPassword.length > 0;
+  const passwordsMatch = password === confirmPassword;
+
   const handleBack = () => {
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch {
-      // Haptics fallback
-    }
+    tapLight();
     if (router.canGoBack()) {
       router.back();
     } else {
@@ -44,36 +46,12 @@ export default function SignUpRoute() {
   const handleCreateAccount = () => {
     router.push("/profile-setup" as any);
     requestAnimationFrame(() => {
-      try {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      } catch {
-        // Haptics fallback
-      }
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     });
   };
 
-  const handleGoogleSignUp = () => {
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch {
-      // Haptics fallback
-    }
-  };
-
-  const handleAppleSignUp = () => {
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch {
-      // Haptics fallback
-    }
-  };
-
   const handleGoToLogin = () => {
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch {
-      // Haptics fallback
-    }
+    tapLight();
     router.replace("/sign-in" as any);
   };
 
@@ -95,6 +73,7 @@ export default function SignUpRoute() {
         keyboardDismissMode="on-drag"
       >
         <AuthHeader onBack={handleBack} />
+
         <View style={styles.heroSection}>
           <View style={styles.titleRow}>
             <Text style={styles.heroTitle}>JOIN</Text>
@@ -107,116 +86,106 @@ export default function SignUpRoute() {
             colors={["#FED7AA", "#FFEDD5", "rgba(254, 215, 170, 0)"]}
             start={{ x: 0, y: 0.5 }}
             end={{ x: 1, y: 0.5 }}
-            style={styles.todayUnderline}
+            style={styles.heroUnderline}
           />
+          <Text style={styles.heroSubtitle}>
+            Create your account in under a minute.
+          </Text>
         </View>
-        <View style={styles.cardContainer}>
-          <View style={styles.cardWrapper}>
+
+        <View style={styles.cardWrapper}>
+          <LinearGradient
+            colors={["#462D24", "#2E2644", "#1B1D38"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.cardGradient}
+          >
+            {/* Thin warm highlight along the card's top edge */}
             <LinearGradient
-              colors={["#462D24", "#2E2644", "#1B1D38"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.cardGradient}
-            >
-              <AuthDarkPillInput
-                label="FULL NAME"
-                value={fullName}
-                onChangeText={setFullName}
-                placeholder="Alex Sterling"
-                autoCapitalize="words"
-                autoCorrect={false}
-                rightIcon={<User size={19} color="#CBD5E1" />}
-              />
-              <AuthDarkPillInput
-                label="EMAIL"
-                value={email}
-                onChangeText={setEmail}
-                placeholder="alex@reploot.ai"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                rightIcon={<Mail size={19} color="#CBD5E1" />}
-              />
-              <AuthDarkPillInput
-                label="PASSWORD"
-                value={password}
-                onChangeText={setPassword}
-                placeholder="••••••••"
-                secureTextEntry
-                rightIcon={<Lock size={19} color="#CBD5E1" />}
-              />
-              <AuthDarkPillInput
-                label="CONFIRM PASSWORD"
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                placeholder="••••••••"
-                secureTextEntry
-                rightIcon={<ShieldCheck size={19} color="#CBD5E1" />}
-                containerStyle={styles.confirmPasswordField}
-              />
-              <View style={styles.createAccountWrapper}>
-                <Pressable
-                  onPress={handleCreateAccount}
-                  unstable_pressDelay={0}
-                  hitSlop={6}
-                  style={({ pressed }) => [
-                    styles.fullWidth,
-                    pressed && styles.buttonPressed,
+              colors={[
+                "rgba(254, 215, 170, 0)",
+                "rgba(254, 215, 170, 0.45)",
+                "rgba(254, 215, 170, 0)",
+              ]}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={styles.cardTopEdge}
+              pointerEvents="none"
+            />
+
+            <AuthDarkPillInput
+              label="FULL NAME"
+              value={fullName}
+              onChangeText={setFullName}
+              placeholder="Alex Sterling"
+              autoCapitalize="words"
+              autoCorrect={false}
+              rightIcon={<User size={19} color="#94A3B8" />}
+            />
+            <AuthDarkPillInput
+              label="EMAIL"
+              value={email}
+              onChangeText={setEmail}
+              placeholder="alex@reploot.ai"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              rightIcon={<Mail size={19} color="#94A3B8" />}
+            />
+            <AuthDarkPillInput
+              label="PASSWORD"
+              value={password}
+              onChangeText={setPassword}
+              placeholder="••••••••"
+              secureTextEntry
+            />
+            <AuthDarkPillInput
+              label="CONFIRM PASSWORD"
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              placeholder="••••••••"
+              secureTextEntry
+              containerStyle={
+                showMatchHint ? styles.confirmFieldWithHint : styles.confirmField
+              }
+            />
+
+            {showMatchHint ? (
+              <View style={styles.matchHint}>
+                {passwordsMatch ? (
+                  <CircleCheck size={14} color="#10B981" strokeWidth={2.4} />
+                ) : (
+                  <CircleAlert size={14} color="#FDBA74" strokeWidth={2.4} />
+                )}
+                <Text
+                  style={[
+                    styles.matchHintText,
+                    { color: passwordsMatch ? "#10B981" : "#FDBA74" },
                   ]}
                 >
-                  <LinearGradient
-                    colors={["#3568A5", "#4B85C4", "#69A6E3"]}
-                    start={{ x: 0, y: 0.5 }}
-                    end={{ x: 1, y: 0.5 }}
-                    style={styles.createAccountGradient}
-                  >
-                    <Text style={styles.createAccountText}>CREATE ACCOUNT</Text>
-                  </LinearGradient>
-                </Pressable>
+                  {passwordsMatch ? "Passwords match" : "Passwords don't match"}
+                </Text>
               </View>
-              <View style={styles.dividerRow}>
-                <View style={styles.dividerLine} />
-                <Text style={styles.dividerText}>OR</Text>
-                <View style={styles.dividerLine} />
-              </View>
-              <View style={styles.socialButtonWrapper}>
-                <Pressable
-                  onPress={handleGoogleSignUp}
-                  style={styles.fullWidth}
-                >
-                  <View style={styles.socialButtonContainer}>
-                    <View style={styles.socialIconBox}>
-                      <GoogleIcon size={19} />
-                    </View>
-                    <Text style={styles.socialButtonText}>
-                      Continue with Google
-                    </Text>
-                  </View>
-                </Pressable>
-              </View>
-              <View style={styles.appleButtonWrapper}>
-                <Pressable onPress={handleAppleSignUp} style={styles.fullWidth}>
-                  <View style={styles.socialButtonContainer}>
-                    <View style={styles.socialIconBox}>
-                      <AppleIcon size={20} color="#FFFFFF" />
-                    </View>
-                    <Text style={styles.socialButtonText}>
-                      Continue with Apple
-                    </Text>
-                  </View>
-                </Pressable>
-              </View>
-            </LinearGradient>
-          </View>
+            ) : null}
+
+            <AuthPrimaryButton
+              label="CREATE ACCOUNT"
+              onPress={handleCreateAccount}
+            />
+
+            <AuthSocialRow onGoogle={tapLight} onApple={tapLight} />
+          </LinearGradient>
         </View>
+
         <View style={styles.bottomCtaContainer}>
           <Text style={styles.bottomCtaText}>Already have an account? </Text>
-          <Pressable
+          <TouchableOpacity
             onPress={handleGoToLogin}
+            activeOpacity={0.7}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           >
-            <Text style={styles.loginLink}>Login</Text>
-          </Pressable>
+            <Text style={styles.linkText}>Login</Text>
+          </TouchableOpacity>
         </View>
       </KeyboardAwareScrollView>
     </View>
@@ -231,19 +200,14 @@ const styles = StyleSheet.create({
   flexOne: {
     flex: 1,
   },
-  fullWidth: {
-    width: "100%",
-    height: "100%",
-  },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 20,
   },
 
-  /* Hero Section */
+  /* Hero */
   heroSection: {
-    position: "relative",
-    marginBottom: 22,
+    marginBottom: 20,
     paddingLeft: 2,
   },
   titleRow: {
@@ -258,145 +222,73 @@ const styles = StyleSheet.create({
     ...typography.pageTitleHero,
     color: "#FFFFFF",
   },
-  todayUnderline: {
+  heroUnderline: {
     width: 96,
     height: 4,
     borderRadius: 2,
-    marginTop: 6,
-    marginLeft: 2,
+    marginTop: 8,
+  },
+  heroSubtitle: {
+    ...typography.subtitle,
+    color: "#CBD5E1",
+    marginTop: 12,
   },
 
-  /* Card Container & Warm Sparkle */
-  cardContainer: {
-    position: "relative",
-    width: "100%",
-  },
-  cardSparklePosition: {
-    position: "absolute",
-    right: -8,
-    top: 36,
-    zIndex: 5,
-  },
+  /* Card */
   cardWrapper: {
     borderRadius: 32,
-    borderWidth: 1.2,
-    borderColor: "rgba(255, 255, 255, 0.15)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.14)",
     overflow: "hidden",
     shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 12 },
+    shadowOffset: { width: 0, height: 14 },
     shadowOpacity: 0.45,
-    shadowRadius: 20,
+    shadowRadius: 22,
     elevation: 8,
   },
   cardGradient: {
-    paddingHorizontal: 20,
-    paddingTop: 28,
-    paddingBottom: 28,
+    paddingHorizontal: 18,
+    paddingTop: 24,
+    paddingBottom: 22,
   },
-
-  /* Form Fields Spacing */
-  confirmPasswordField: {
-    marginBottom: 22,
-  },
-
-  /* Primary Create Account Button */
-  createAccountWrapper: {
-    width: "100%",
-    height: 52,
-    borderRadius: 26,
-    overflow: "hidden",
-    marginBottom: 22,
-  },
-  createAccountGradient: {
-    width: "100%",
-    height: 52,
-    borderRadius: 26,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  createAccountText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "400",
-    letterSpacing: 1.2,
-    textTransform: "uppercase",
-  },
-
-  /* OR CONTINUE WITH Divider */
-  dividerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 22,
-  },
-  dividerLine: {
-    flex: 1,
+  cardTopEdge: {
+    position: "absolute",
+    top: 0,
+    left: 24,
+    right: 24,
     height: 1,
-    backgroundColor: "rgba(255, 255, 255, 0.14)",
   },
-  dividerText: {
-    color: "#94A3B8",
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 1.2,
-    marginHorizontal: 16,
+  confirmField: {
+    marginBottom: 20,
   },
-
-  /* Social Buttons - Guaranteed Static Layout Margins */
-  socialButtonWrapper: {
-    width: "100%",
-    height: 52,
-    marginBottom: 14,
+  confirmFieldWithHint: {
+    marginBottom: 8,
   },
-  appleButtonWrapper: {
-    width: "100%",
-    height: 52,
-    marginBottom: 0,
-  },
-  socialButtonContainer: {
-    width: "100%",
-    height: 52,
-    borderRadius: 26,
-    borderWidth: 1.2,
-    borderColor: "rgba(255, 255, 255, 0.22)",
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
+  matchHint: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: 6,
+    marginLeft: 6,
+    marginBottom: 16,
   },
-  socialIconBox: {
-    marginRight: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  socialButtonText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "600",
+  matchHintText: {
+    ...typography.caption,
   },
 
-  /* Bottom Account CTA */
+  /* Bottom CTA */
   bottomCtaContainer: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 24,
+    marginTop: 22,
     marginBottom: 12,
   },
   bottomCtaText: {
+    ...typography.body,
     color: "#CBD5E1",
-    fontSize: 14,
-    fontWeight: "400",
   },
-  loginLink: {
+  linkText: {
+    ...typography.button,
     color: "#10B981",
-    fontSize: 14,
-    fontWeight: "700",
-  },
-
-  /* Press Feedback */
-  buttonPressed: {
-    opacity: 0.82,
-    transform: [{ scale: 0.985 }],
   },
 });

@@ -1,12 +1,15 @@
+import { Eye, EyeOff } from "lucide-react-native";
 import React, { useState } from "react";
 import {
-  View,
-  TextInputProps as RNTextInputProps,
-  StyleSheet,
-  ViewStyle,
   Platform,
+  StyleSheet,
+  TextInputProps as RNTextInputProps,
+  TouchableOpacity,
+  View,
+  ViewStyle,
 } from "react-native";
 import { Text, TextInput as RNTextInput } from "@/shared/components/typography";
+import { typography } from "@/theme/typography";
 
 export interface AuthDarkPillInputProps extends RNTextInputProps {
   label: string;
@@ -19,25 +22,58 @@ export const AuthDarkPillInput: React.FC<AuthDarkPillInputProps> = ({
   rightIcon,
   containerStyle,
   style,
+  secureTextEntry,
+  onFocus,
+  onBlur,
   ...props
 }) => {
   const [isFocused, setIsFocused] = useState(false);
+  const [isHidden, setIsHidden] = useState(true);
+  // Built-in show/hide toggle only when the caller doesn't manage its own
+  // right icon (e.g. the reset-password step has its own eye button).
+  const isPassword = Boolean(secureTextEntry) && !rightIcon;
 
   return (
     <View style={[styles.wrapper, containerStyle]}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, isFocused && styles.labelFocused]}>
+        {label}
+      </Text>
 
       <View style={[styles.inputContainer, isFocused && styles.inputFocused]}>
         <RNTextInput
           style={[styles.input, style]}
           placeholderTextColor="#64748B"
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
           selectionColor="#38BDF8"
+          secureTextEntry={isPassword ? isHidden : secureTextEntry}
+          onFocus={(e) => {
+            setIsFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setIsFocused(false);
+            onBlur?.(e);
+          }}
           {...props}
         />
 
-        {rightIcon && <View style={styles.rightIconWrapper}>{rightIcon}</View>}
+        {isPassword ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={isHidden ? "Show password" : "Hide password"}
+            activeOpacity={0.7}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            onPress={() => setIsHidden((v) => !v)}
+            style={styles.rightIconWrapper}
+          >
+            {isHidden ? (
+              <EyeOff size={19} color="#94A3B8" />
+            ) : (
+              <Eye size={19} color="#7DD3FC" />
+            )}
+          </TouchableOpacity>
+        ) : rightIcon ? (
+          <View style={styles.rightIconWrapper}>{rightIcon}</View>
+        ) : null}
       </View>
     </View>
   );
@@ -46,45 +82,36 @@ export const AuthDarkPillInput: React.FC<AuthDarkPillInputProps> = ({
 const styles = StyleSheet.create({
   wrapper: {
     width: "100%",
-    marginBottom: 16,
+    marginBottom: 14,
   },
   label: {
+    ...typography.formLabel,
     color: "#94A3B8",
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 1.2,
-    textTransform: "uppercase",
-    marginBottom: 8,
-    marginLeft: 2,
+    marginBottom: 7,
+    marginLeft: 4,
+  },
+  labelFocused: {
+    color: "#7DD3FC",
   },
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#131522",
+    backgroundColor: "rgba(12, 14, 26, 0.72)",
     borderRadius: 26,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.1)",
     height: 52,
-    paddingHorizontal: 20,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 2,
+    paddingLeft: 20,
+    paddingRight: 16,
   },
   inputFocused: {
-    borderColor: "rgba(56, 189, 248, 0.5)",
-    shadowColor: "#38BDF8",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 3,
+    borderColor: "rgba(56, 189, 248, 0.6)",
+    backgroundColor: "rgba(14, 22, 38, 0.85)",
   },
   input: {
+    ...typography.input,
     flex: 1,
     color: "#F8FAFC",
-    fontSize: 16,
-    fontWeight: "500",
     height: "100%",
     paddingVertical: 0,
     ...Platform.select({
