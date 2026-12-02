@@ -40,6 +40,8 @@ import Svg, {
 import { ScreenBackground } from "@/shared/components/layout/ScreenBackground";
 import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { typography } from "@/theme/typography";
+import { ExerciseProgressDashes } from "./ExerciseProgressDashes";
+import { parseExerciseTargets } from "../utils/exerciseTargets";
 import { WorkoutExerciseItem } from "../data/workoutPathDetailData";
 
 // One accent for the whole page.
@@ -58,6 +60,10 @@ export interface AiWorkoutLiveScreenProps {
   currentExercise: WorkoutExerciseItem;
   exerciseIndex: number;
   totalExercises: number;
+  /** Reps counted on the camera screen for this exercise. */
+  recordedReps?: number;
+  /** Form score from the camera screen for this exercise. */
+  recordedAccuracy?: number;
   onNextExercise: () => void;
   onEndWorkout: () => void;
   onBack?: () => void;
@@ -67,6 +73,8 @@ export const AiWorkoutLiveScreen: React.FC<AiWorkoutLiveScreenProps> = ({
   currentExercise,
   exerciseIndex,
   totalExercises,
+  recordedReps,
+  recordedAccuracy,
   onNextExercise,
   onEndWorkout,
   onBack,
@@ -74,43 +82,31 @@ export const AiWorkoutLiveScreen: React.FC<AiWorkoutLiveScreenProps> = ({
   const insets = useSafeAreaInsets();
 
   // Dynamic Workout Tracking State
-  const [reps, setReps] = useState<number>(exerciseIndex === 0 ? 12 : 0);
-  const [targetReps, setTargetReps] = useState<number>(15);
-  const [accuracy, setAccuracy] = useState<number>(
-    exerciseIndex === 0 ? 94 : 98,
-  );
+  // Start from what the camera actually recorded, with the same targets.
+  const initialTargets = parseExerciseTargets(currentExercise.subtitle);
+  const [reps, setReps] = useState<number>(recordedReps ?? 0);
+  const [targetReps, setTargetReps] = useState<number>(initialTargets.reps);
+  const [accuracy, setAccuracy] = useState<number>(recordedAccuracy ?? 96);
   const [restSec, setRestSec] = useState<number>(0);
   const [restTargetSec, setRestTargetSec] = useState<number>(DEFAULT_REST_TARGET);
   /** Bumped whenever a new rest window starts, so the reminder reschedules. */
   const [restCycle, setRestCycle] = useState(0);
-  const [currentSet, setCurrentSet] = useState<number>(
-    exerciseIndex === 0 ? 2 : 1,
-  );
-  const [totalSets, setTotalSets] = useState<number>(4);
+  const [currentSet, setCurrentSet] = useState<number>(1);
+  const [totalSets, setTotalSets] = useState<number>(initialTargets.sets);
   const [isPaused, setIsPaused] = useState<boolean>(false);
 
   // When exercise changes (e.g. clicking NEXT EXERCISE to redirect to Exercise 2)
   useEffect(() => {
-    const matchReps = currentExercise.subtitle?.match(/(\d+)\s*(?:Reps|reps)/);
-    const parsedTarget = matchReps ? parseInt(matchReps[1], 10) : 12;
-    const matchSets = currentExercise.subtitle?.match(/(\d+)\s*(?:Sets|sets)/);
-    const parsedSets = matchSets ? parseInt(matchSets[1], 10) : 4;
-
-    setTargetReps(parsedTarget);
-    setTotalSets(parsedSets);
+    const targets = parseExerciseTargets(currentExercise.subtitle);
+    setTargetReps(targets.reps);
+    setTotalSets(targets.sets);
     setCurrentSet(1);
-
-    if (exerciseIndex === 0) {
-      setReps(12);
-      setAccuracy(94);
-    } else {
-      setReps(0);
-      setAccuracy(98);
-    }
+    setReps(recordedReps ?? 0);
+    setAccuracy(recordedAccuracy ?? 96);
     setRestSec(0);
     setRestCycle((cycle) => cycle + 1);
     setIsPaused(false);
-  }, [currentExercise.id, exerciseIndex]);
+  }, [currentExercise.id, exerciseIndex, recordedReps, recordedAccuracy]);
 
   // Rest timer counts up from 00:00 and stops exactly at the target.
   // It is anchored to the clock, so it stays correct after the app was in
@@ -411,18 +407,11 @@ export const AiWorkoutLiveScreen: React.FC<AiWorkoutLiveScreenProps> = ({
               </Text>
             </View>
           </View>
-          <View style={styles.exerciseSteps}>
-            {Array.from({ length: totalExercises }, (_, i) => (
-              <View
-                key={i}
-                style={[
-                  styles.exerciseStep,
-                  i < exerciseIndex && styles.exerciseStepDone,
-                  i === exerciseIndex && styles.exerciseStepActive,
-                ]}
-              />
-            ))}
-          </View>
+          <ExerciseProgressDashes
+            total={totalExercises}
+            currentIndex={exerciseIndex}
+            progress={reps / Math.max(1, targetReps)}
+          />
         </View>
 
         {/* Reps + Form */}
@@ -885,22 +874,6 @@ const styles = StyleSheet.create({
   exerciseSubtitleText: {
     ...typography.caption,
     color: "#8B9AB0",
-  },
-  exerciseSteps: {
-    flexDirection: "row",
-    gap: 4,
-  },
-  exerciseStep: {
-    flex: 1,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "rgba(148,163,184,0.18)",
-  },
-  exerciseStepDone: {
-    backgroundColor: "rgba(56,189,248,0.5)",
-  },
-  exerciseStepActive: {
-    backgroundColor: ACCENT,
   },
 
   // Stat cards

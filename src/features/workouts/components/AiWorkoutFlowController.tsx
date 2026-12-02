@@ -16,6 +16,7 @@ import { AiWorkoutLiveScreen } from "./AiWorkoutLiveScreen";
 import { CountdownScreen } from "./CountdownScreen";
 import { GetReadyScreen } from "./GetReadyScreen";
 import { WorkoutSummaryScreen } from "./WorkoutSummaryScreen";
+import { ExerciseRecordResult } from "../utils/exerciseTargets";
 
 export type AiWorkoutSessionStep =
   "get-ready" | "countdown" | "camera-record" | "stats" | "live" | "summary";
@@ -77,6 +78,9 @@ export const AiWorkoutFlowController: React.FC<
     (params.step as AiWorkoutSessionStep) || "get-ready",
   );
 
+  // What the camera recorded for the current exercise (shown on the stats screen).
+  const [lastRecord, setLastRecord] = useState<ExerciseRecordResult | null>(null);
+
   useEffect(() => {
     if (params.step) {
       setSessionStep(params.step as AiWorkoutSessionStep);
@@ -103,7 +107,8 @@ export const AiWorkoutFlowController: React.FC<
   };
 
   // Step 3: User finishes taking the record on camera -> show the exercise Statistics page
-  const handleRecordFinished = () => {
+  const handleRecordFinished = (result: ExerciseRecordResult) => {
+    setLastRecord(result);
     setSessionStep("stats");
   };
 
@@ -116,6 +121,7 @@ export const AiWorkoutFlowController: React.FC<
       const nextIndex = currentExerciseIndex + 1;
       setCurrentExerciseIndex(nextIndex);
       dispatch(setReduxExerciseIndex(nextIndex));
+      setLastRecord(null);
       // Start 2nd/next exercise and immediately OPEN THE CAMERA to record!
       setSessionStep("camera-record");
     } else {
@@ -138,6 +144,7 @@ export const AiWorkoutFlowController: React.FC<
 
   const handleRepeatWorkout = () => {
     setCurrentExerciseIndex(0);
+    setLastRecord(null);
     setSessionStep("get-ready");
   };
 
@@ -178,6 +185,8 @@ export const AiWorkoutFlowController: React.FC<
         currentExercise={currentExercise}
         exerciseIndex={currentExerciseIndex}
         totalExercises={exercises.length}
+        recordedReps={lastRecord?.reps}
+        recordedAccuracy={lastRecord?.accuracy}
         onNextExercise={handleNextExercise}
         onEndWorkout={handleEndEarly}
         onBack={handleBackToWorkouts}

@@ -9,12 +9,14 @@ import {
   RefreshCw,
   ShieldCheck,
 } from "lucide-react-native";
-import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Platform, StyleSheet, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Platform, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/shared/components/typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WorkoutExerciseItem } from "../data/workoutPathDetailData";
 import { typography } from "@/theme/typography";
+import { ExerciseProgressDashes } from "./ExerciseProgressDashes";
+import { ExerciseRecordResult, parseExerciseTargets } from "../utils/exerciseTargets";
 
 const ACCENT = "#38BDF8";
 const ACCENT_SOFT = "#7DD3FC";
@@ -27,34 +29,12 @@ const formatClock = (total: number) => {
   return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 };
 
-/** Current exercise's dash: fills to reps done / target reps, animating each rep. */
-const ActiveStepFill: React.FC<{ progress: number }> = ({ progress }) => {
-  const anim = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.timing(anim, {
-      toValue: Math.max(0, Math.min(1, progress)),
-      duration: 450,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [anim, progress]);
-
-  return (
-    <Animated.View
-      style={[
-        styles.exerciseStepFill,
-        { width: anim.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) },
-      ]}
-    />
-  );
-};
-
 export interface AiWorkoutCameraRecordScreenProps {
   currentExercise: WorkoutExerciseItem;
   exerciseIndex: number;
   totalExercises: number;
-  onCompleteRecord: () => void;
+  /** Called with what was recorded, so the stats screen shows the same reps. */
+  onCompleteRecord: (result: ExerciseRecordResult) => void;
   onBack?: () => void;
 }
 
@@ -71,8 +51,7 @@ export const AiWorkoutCameraRecordScreen: React.FC<
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState<CameraType>("front");
   const [recordSeconds, setRecordSeconds] = useState<number>(0);
-  const matchReps = currentExercise.subtitle?.match(/(\d+)\s*(?:Reps|reps)/);
-  const targetReps = matchReps ? parseInt(matchReps[1], 10) : 10;
+  const targetReps = parseExerciseTargets(currentExercise.subtitle).reps;
   const [reps, setReps] = useState<number>(0);
   const [accuracy] = useState<number>(96);
 
@@ -126,7 +105,7 @@ export const AiWorkoutCameraRecordScreen: React.FC<
         () => {},
       );
     }
-    onCompleteRecord();
+    onCompleteRecord({ reps, accuracy });
   };
 
   const cleanExerciseTitle = currentExercise.title.replace(/\n/g, " ");
@@ -211,16 +190,11 @@ export const AiWorkoutCameraRecordScreen: React.FC<
             {cleanExerciseTitle}
           </Text>
           <View style={styles.exerciseSteps}>
-            {Array.from({ length: totalExercises }, (_, i) => (
-              <View
-                key={i}
-                style={[styles.exerciseStep, i < exerciseIndex && styles.exerciseStepDone]}
-              >
-                {i === exerciseIndex ? (
-                  <ActiveStepFill progress={reps / Math.max(1, targetReps)} />
-                ) : null}
-              </View>
-            ))}
+            <ExerciseProgressDashes
+              total={totalExercises}
+              currentIndex={exerciseIndex}
+              progress={reps / Math.max(1, targetReps)}
+            />
           </View>
         </View>
 
@@ -421,24 +395,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   exerciseSteps: {
-    flexDirection: "row",
-    gap: 4,
     marginTop: 4,
-  },
-  exerciseStep: {
-    flex: 1,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "rgba(148,163,184,0.22)",
-    overflow: "hidden",
-  },
-  exerciseStepDone: {
-    backgroundColor: "rgba(56,189,248,0.55)",
-  },
-  exerciseStepFill: {
-    height: "100%",
-    borderRadius: 2,
-    backgroundColor: ACCENT,
   },
 
   telemetryRow: {
