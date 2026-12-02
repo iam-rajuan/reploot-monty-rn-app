@@ -1,7 +1,6 @@
 import { CustomHeader } from "@/shared/components/navigation/CustomHeader";
-import { HORIZONTAL_PADDING, clampFontSize, isSmallDevice } from "@/shared/utils/responsive";
+import { HORIZONTAL_PADDING, isSmallDevice } from "@/shared/utils/responsive";
 import { useNutritionPlanStore } from "@/stores/nutritionPlanStore";
-import MaskedView from "@react-native-masked-view/masked-view";
 import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
@@ -11,32 +10,60 @@ import {
   Activity,
   Check,
   CheckCircle2,
-  ChevronRight,
-  Cpu,
   Flame,
   Minus,
   Plus,
   RotateCcw,
   Scale,
+  ScanLine,
   Sliders,
   Sparkles,
   Utensils,
 } from "lucide-react-native";
-import React, { useMemo, useState } from "react";
-import {
-  Dimensions,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
-import { Text } from "@/shared/components/typography";
+import React, { useEffect, useMemo, useState } from "react";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import Svg, { Circle } from "react-native-svg";
+import { Text, TextInput } from "@/shared/components/typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { typography } from "@/theme/typography";
 import { ScreenBackground } from "@/shared/components/layout/ScreenBackground";
 
-const { width } = Dimensions.get("window");
+// Profile-card design language (docs/profile-card-design-language.md).
+const SURFACE = "#111A25";
+const SURFACE_WASH = [
+  "rgba(56,189,248,0.12)",
+  "rgba(139,92,246,0.07)",
+  "rgba(255,255,255,0.02)",
+] as const;
+const ACCENT = "#38BDF8";
+const ACCENT_SOFT = "#7DD3FC";
+const TEAL = "#2DD4BF";
+const SLATE = "#94A3B8";
+const SLATE_DIM = "#64748B";
+
+// Same macro colours as the Nutrition tab (protein violet, carbs orange, fat red).
+const MACRO = {
+  protein: "#A78BFA",
+  carbs: "#FB923C",
+  fat: "#F87171",
+} as const;
+
+const DISH_NAME = "Grilled Chicken & Brown Rice Bowl";
+const AI_CONFIDENCE = "99.4%";
+const NUTRIENT_SCORE = 94;
+
+const RING_SIZE = isSmallDevice ? 112 : 128;
+const RING_STROKE = isSmallDevice ? 10 : 12;
+const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+/** Visual gap between donut segments, in px of arc length. */
+const RING_GAP = 4;
+
+const MIN_PORTION = 10;
+const MAX_PORTION = 500;
+const clampPortion = (grams: number) =>
+  Math.max(MIN_PORTION, Math.min(MAX_PORTION, Math.round(grams)));
 
 export interface IngredientData {
   id: string;
@@ -57,9 +84,9 @@ const INITIAL_INGREDIENTS: IngredientData[] = [
     description: "Lean poultry breast · High biological value protein",
     portionGrams: 180,
     caloriesPer100g: 144.44, // 180g -> 260 kcal
-    proteinPer100g: 16.67,  // 180g -> 30g protein
+    proteinPer100g: 16.67, // 180g -> 30g protein
     carbsPer100g: 0,
-    fatPer100g: 3.89,       // 180g -> 7g fat
+    fatPer100g: 3.89, // 180g -> 7g fat
     accentColor: "#38BDF8",
   },
   {
@@ -67,10 +94,10 @@ const INITIAL_INGREDIENTS: IngredientData[] = [
     name: "Brown Rice",
     description: "Cooked whole grain · Low GI complex carbohydrates",
     portionGrams: 100,
-    caloriesPer100g: 150.0,  // 100g -> 150 kcal
-    proteinPer100g: 3.0,    // 100g -> 3g protein
-    carbsPer100g: 36.0,     // 100g -> 36g carbs
-    fatPer100g: 3.0,        // 100g -> 3g fat
+    caloriesPer100g: 150.0, // 100g -> 150 kcal
+    proteinPer100g: 3.0, // 100g -> 3g protein
+    carbsPer100g: 36.0, // 100g -> 36g carbs
+    fatPer100g: 3.0, // 100g -> 3g fat
     accentColor: "#FBBF24",
   },
   {
@@ -78,13 +105,137 @@ const INITIAL_INGREDIENTS: IngredientData[] = [
     name: "Steamed Broccoli",
     description: "Tender florets · High fiber, Vitamin C & Micronutrients",
     portionGrams: 40,
-    caloriesPer100g: 100.0,  // 40g -> 40 kcal
-    proteinPer100g: 5.0,    // 40g -> 2g protein
-    carbsPer100g: 15.0,     // 40g -> 6g carbs
-    fatPer100g: 5.0,        // 40g -> 2g fat
+    caloriesPer100g: 100.0, // 40g -> 40 kcal
+    proteinPer100g: 5.0, // 40g -> 2g protein
+    carbsPer100g: 15.0, // 40g -> 6g carbs
+    fatPer100g: 5.0, // 40g -> 2g fat
     accentColor: "#2DD4BF",
   },
 ];
+
+function CardWash() {
+  return (
+    <LinearGradient
+      colors={SURFACE_WASH}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+    />
+  );
+}
+
+/** Calorie donut split by each macro's share of energy. */
+function MacroRing({
+  calories,
+  segments,
+}: {
+  calories: number;
+  segments: { color: string; percent: number }[];
+}) {
+  const visible = segments.filter((s) => s.percent > 0);
+  const gap = visible.length > 1 ? RING_GAP : 0;
+  let offset = 0;
+
+  return (
+    <View style={styles.ringWrap}>
+      <Svg width={RING_SIZE} height={RING_SIZE}>
+        <Circle
+          cx={RING_SIZE / 2}
+          cy={RING_SIZE / 2}
+          r={RING_RADIUS}
+          stroke="rgba(255,255,255,0.08)"
+          strokeWidth={RING_STROKE}
+          fill="none"
+        />
+        {visible.map((segment) => {
+          const length = (segment.percent / 100) * RING_CIRCUMFERENCE;
+          const dash = Math.max(0, length - gap);
+          const circle = (
+            <Circle
+              key={segment.color}
+              cx={RING_SIZE / 2}
+              cy={RING_SIZE / 2}
+              r={RING_RADIUS}
+              stroke={segment.color}
+              strokeWidth={RING_STROKE}
+              strokeLinecap="butt"
+              fill="none"
+              strokeDasharray={`${dash} ${RING_CIRCUMFERENCE - dash}`}
+              strokeDashoffset={-offset}
+              rotation={-90}
+              origin={`${RING_SIZE / 2}, ${RING_SIZE / 2}`}
+            />
+          );
+          offset += length;
+          return circle;
+        })}
+      </Svg>
+      <View style={styles.ringCenter} pointerEvents="none">
+        <Text style={styles.ringValue}>{calories}</Text>
+        <Text style={styles.ringUnit}>KCAL</Text>
+      </View>
+    </View>
+  );
+}
+
+/** Tap the grams to type an exact portion; saved on Done or when focus leaves. */
+function PortionInput({
+  name,
+  grams,
+  variant,
+  onCommit,
+}: {
+  name: string;
+  grams: number;
+  variant: "pill" | "stepper";
+  onCommit: (grams: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(grams));
+  const [focused, setFocused] = useState(false);
+
+  // Follow −/+ changes while the field isn't being edited.
+  useEffect(() => {
+    if (!focused) setDraft(String(grams));
+  }, [grams, focused]);
+
+  const commit = () => {
+    const parsed = parseInt(draft, 10);
+    const next = Number.isFinite(parsed) ? clampPortion(parsed) : grams;
+    setDraft(String(next));
+    if (next !== grams) onCommit(next);
+  };
+
+  return (
+    <View
+      style={[
+        variant === "pill" ? styles.portionPill : styles.stepperField,
+        focused && styles.portionFocused,
+      ]}
+    >
+      <TextInput
+        value={draft}
+        onChangeText={(text) => setDraft(text.replace(/[^0-9]/g, ""))}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setFocused(false);
+          commit();
+        }}
+        onSubmitEditing={commit}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        returnKeyType="done"
+        selectTextOnFocus
+        maxLength={3}
+        underlineColorAndroid="transparent"
+        style={variant === "pill" ? styles.portionInput : styles.stepperInput}
+        accessibilityLabel={`${name} portion in grams`}
+        accessibilityHint={`Type a value from ${MIN_PORTION} to ${MAX_PORTION} grams`}
+      />
+      <Text style={variant === "pill" ? styles.portionPillText : styles.stepperUnit}>g</Text>
+    </View>
+  );
+}
 
 export default function MealAnalysisScreen() {
   const insets = useSafeAreaInsets();
@@ -104,11 +255,17 @@ export default function MealAnalysisScreen() {
     setIngredients((prev) =>
       prev.map((item) => {
         if (item.id === id) {
-          const next = Math.max(10, Math.min(500, item.portionGrams + delta));
-          return { ...item, portionGrams: next };
+          return { ...item, portionGrams: clampPortion(item.portionGrams + delta) };
         }
         return item;
       }),
+    );
+  };
+
+  const handleSetPortion = (id: string, grams: number) => {
+    triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
+    setIngredients((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, portionGrams: clampPortion(grams) } : item)),
     );
   };
 
@@ -165,19 +322,23 @@ export default function MealAnalysisScreen() {
     };
   }, [ingredients]);
 
+  const macros = [
+    { key: "protein", label: "PROTEIN", grams: totalProtein, percent: proteinPercent, color: MACRO.protein },
+    { key: "carbs", label: "CARBS", grams: totalCarbs, percent: carbsPercent, color: MACRO.carbs },
+    { key: "fat", label: "FAT", grams: totalFat, percent: fatPercent, color: MACRO.fat },
+  ];
+
   const logScannedMeal = useNutritionPlanStore((state) => state.logScannedMeal);
 
   const handleSaveMeal = () => {
     triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
     if (Platform.OS !== "web") {
-      Haptics.notificationAsync(
-        Haptics.NotificationFeedbackType.Success,
-      ).catch(() => {});
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     }
 
     // Save and log this meal to today's scheduled meals in shared state
     logScannedMeal({
-      name: "Grilled Chicken & Brown Rice Bowl",
+      name: DISH_NAME,
       calories: totalCalories,
       protein: totalProtein,
       carbs: totalCarbs,
@@ -213,178 +374,218 @@ export default function MealAnalysisScreen() {
         transparent={true}
       />
 
-      <ScrollView
+      <KeyboardAwareScrollView
+        bottomOffset={24}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.scrollContent,
           { paddingBottom: Math.max(insets.bottom + 40, 56) },
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Title Header */}
+        {/* Title */}
         <View style={styles.titleSection}>
-          <View style={styles.metaBadge}>
-            <Sparkles size={11} color="#38BDF8" />
-            <Text style={styles.metaBadgeText}>NEURAL VISION SCANNER</Text>
-            <Text style={styles.metaBadgeDot}>•</Text>
-            <Text style={styles.metaBadgeConfidence}>99.4% CONFIDENCE</Text>
-          </View>
-          <Text style={styles.mainTitle}>MEAL ANALYSIS</Text>
+          <Text style={styles.eyebrow}>AI MEAL SCAN</Text>
+          <Text style={styles.mainTitle} numberOfLines={1} adjustsFontSizeToFit>
+            MEAL ANALYSIS
+          </Text>
         </View>
 
-        {/* Hero Food Visual Card */}
+        {/* Hero: scan result — photo + dish identity, summary band, goal fit */}
         <View style={styles.heroCard}>
-          <Image
-            source={{
-              uri: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=2000&auto=format&fit=crop",
-            }}
-            style={styles.heroImage}
-            contentFit="cover"
-          />
+          <View style={styles.heroImageWrap}>
+            <Image
+              source={{
+                uri: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=2000&auto=format&fit=crop",
+              }}
+              style={styles.heroImage}
+              contentFit="cover"
+              transition={250}
+              accessibilityLabel={`Photo of ${DISH_NAME}`}
+            />
+            {/* Top fade keeps chips readable; bottom fade carries the title */}
+            <LinearGradient
+              colors={["rgba(9,14,23,0.55)", "rgba(9,14,23,0)"]}
+              locations={[0, 0.35]}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+            />
+            <LinearGradient
+              colors={["rgba(17,26,37,0)", "rgba(17,26,37,0.78)", SURFACE]}
+              locations={[0.38, 0.74, 1]}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+            />
 
-          {/* Floating AI Status Pill */}
-          <View style={styles.heroTopRow}>
-            <View style={styles.aiStatusBadge}>
-              <View style={styles.aiLiveDot} />
-              <Cpu size={12} color="#38BDF8" style={{ marginRight: 5 }} />
-              <Text style={styles.aiStatusText}>VISION AI CLASSIFIED</Text>
-            </View>
-          </View>
-
-          {/* Bottom Scrim with Dish Information */}
-          <LinearGradient
-            colors={["transparent", "rgba(7, 11, 20, 0.72)", "#070B14"]}
-            locations={[0, 0.45, 1]}
-            style={styles.heroBottomScrim}
-          >
-            <Text style={styles.dishName}>Grilled Chicken & Brown Rice Bowl</Text>
-            <View style={styles.dishPillsRow}>
-              <View style={styles.dishPill}>
-                <Text style={styles.dishPillValue}>{totalWeight}g</Text>
-                <Text style={styles.dishPillLabel}>NET WT</Text>
+            <View style={styles.heroTopRow}>
+              <View style={styles.aiChip}>
+                <View style={styles.aiLiveDot} />
+                <ScanLine size={12} color={ACCENT} strokeWidth={2.4} />
+                <Text style={styles.aiChipText}>AI DETECTED</Text>
               </View>
-              <View style={[styles.dishPill, styles.dishPillCyan]}>
-                <Flame size={12} color="#38BDF8" style={{ marginRight: 4 }} />
-                <Text style={styles.dishPillValueCyan}>{totalCalories}</Text>
-                <Text style={styles.dishPillLabelCyan}>KCAL</Text>
-              </View>
-              <View style={styles.dishTag}>
-                <Text style={styles.dishTagText}>CLEAN BULK</Text>
+              <View style={styles.matchChip} accessibilityLabel={`${AI_CONFIDENCE} match confidence`}>
+                <CheckCircle2 size={12} color={TEAL} strokeWidth={2.6} />
+                <Text style={styles.matchChipText}>{AI_CONFIDENCE}</Text>
               </View>
             </View>
-          </LinearGradient>
-        </View>
 
-        {/* Unified Macro Balance Card */}
-        <View style={styles.card}>
-          <View style={styles.cardHeaderRow}>
-            <View style={styles.cardBadge}>
-              <Flame size={13} color="#38BDF8" />
-              <Text style={styles.cardBadgeText}>MACRONUTRIENT BALANCE</Text>
-            </View>
-            <View style={styles.caloriePill}>
-              <Text style={styles.caloriePillNumber}>{totalCalories}</Text>
-              <Text style={styles.caloriePillUnit}>KCAL</Text>
-            </View>
-          </View>
-
-          {/* Proportional Macro Distribution Bar */}
-          <View style={styles.macroTrackContainer}>
-            <View style={styles.macroTrack}>
-              <View
-                style={[
-                  styles.macroSegment,
-                  { width: `${proteinPercent}%`, backgroundColor: "#38BDF8" },
-                ]}
-              />
-              <View
-                style={[
-                  styles.macroSegment,
-                  { width: `${carbsPercent}%`, backgroundColor: "#FBBF24" },
-                ]}
-              />
-              <View
-                style={[
-                  styles.macroSegment,
-                  { width: `${fatPercent}%`, backgroundColor: "#FB7185" },
-                ]}
-              />
-            </View>
-          </View>
-
-          {/* 3 Balanced Macro Columns */}
-          <View style={styles.macrosRow}>
-            {/* Protein */}
-            <View style={[styles.macroBox, { borderColor: "rgba(56, 189, 248, 0.22)" }]}>
-              <View style={styles.macroHeader}>
-                <View style={[styles.macroDot, { backgroundColor: "#38BDF8" }]} />
-                <Text style={[styles.macroLabel, { color: "#38BDF8" }]}>PROTEIN</Text>
-              </View>
-              <View style={styles.macroValueRow}>
-                <Text style={styles.macroValue}>{totalProtein}</Text>
-                <Text style={styles.macroUnit}>g</Text>
-              </View>
-              <Text style={styles.macroPercent}>{proteinPercent}% of meal</Text>
-            </View>
-
-            {/* Carbs */}
-            <View style={[styles.macroBox, { borderColor: "rgba(251, 191, 36, 0.22)" }]}>
-              <View style={styles.macroHeader}>
-                <View style={[styles.macroDot, { backgroundColor: "#FBBF24" }]} />
-                <Text style={[styles.macroLabel, { color: "#FBBF24" }]}>CARBS</Text>
-              </View>
-              <View style={styles.macroValueRow}>
-                <Text style={styles.macroValue}>{totalCarbs}</Text>
-                <Text style={styles.macroUnit}>g</Text>
-              </View>
-              <Text style={styles.macroPercent}>{carbsPercent}% of meal</Text>
-            </View>
-
-            {/* Fat */}
-            <View style={[styles.macroBox, { borderColor: "rgba(251, 113, 133, 0.22)" }]}>
-              <View style={styles.macroHeader}>
-                <View style={[styles.macroDot, { backgroundColor: "#FB7185" }]} />
-                <Text style={[styles.macroLabel, { color: "#FB7185" }]}>FAT</Text>
-              </View>
-              <View style={styles.macroValueRow}>
-                <Text style={styles.macroValue}>{totalFat}</Text>
-                <Text style={styles.macroUnit}>g</Text>
-              </View>
-              <Text style={styles.macroPercent}>{fatPercent}% of meal</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Detected Ingredients Section with Live Portion Control */}
-        <View style={styles.card}>
-          <View style={styles.cardHeaderRow}>
-            <View style={styles.cardBadge}>
-              <Utensils size={13} color="#38BDF8" />
-              <Text style={styles.cardBadgeText}>
-                DETECTED INGREDIENTS ({ingredients.length})
+            <View style={styles.heroTitleBlock}>
+              <Text style={styles.heroKicker}>LUNCH · {ingredients.length} INGREDIENTS</Text>
+              <Text style={styles.dishName} numberOfLines={2}>
+                {DISH_NAME}
               </Text>
+            </View>
+          </View>
+
+          <View style={styles.heroBody}>
+            <CardWash />
+
+            {/* Summary band */}
+            <View style={styles.summaryBand}>
+              <View style={styles.summaryItem}>
+                <View style={styles.summaryLabelRow}>
+                  <Flame size={11} color={ACCENT} strokeWidth={2.6} />
+                  <Text style={styles.summaryLabel}>CALORIES</Text>
+                </View>
+                <Text style={styles.summaryValue}>
+                  {totalCalories}
+                  <Text style={styles.summaryUnit}> kcal</Text>
+                </Text>
+              </View>
+              <View style={styles.summaryDivider} />
+              <View style={styles.summaryItem}>
+                <View style={styles.summaryLabelRow}>
+                  <Scale size={11} color={ACCENT} strokeWidth={2.6} />
+                  <Text style={styles.summaryLabel}>WEIGHT</Text>
+                </View>
+                <Text style={styles.summaryValue}>
+                  {totalWeight}
+                  <Text style={styles.summaryUnit}> g</Text>
+                </Text>
+              </View>
+              <View style={styles.summaryDivider} />
+              <View style={styles.summaryItem}>
+                <View style={styles.summaryLabelRow}>
+                  <Activity size={11} color={TEAL} strokeWidth={2.6} />
+                  <Text style={styles.summaryLabel}>SCORE</Text>
+                </View>
+                <Text style={styles.summaryValue}>
+                  {NUTRIENT_SCORE}
+                  <Text style={styles.summaryUnit}> /100</Text>
+                </Text>
+              </View>
+            </View>
+
+            {/* Goal fit */}
+            <View style={styles.goalFit}>
+              <View style={styles.goalFitIcon}>
+                <Sparkles size={14} color={TEAL} strokeWidth={2.4} />
+              </View>
+              <View style={styles.goalFitCopy}>
+                <Text style={styles.goalFitTitle}>Great fit for a clean bulk</Text>
+                <Text style={styles.goalFitText} numberOfLines={2}>
+                  {totalProtein} g protein · {proteinPercent}% of calories from protein
+                </Text>
+              </View>
+              <View style={styles.goalFitTag}>
+                <Text style={styles.goalFitTagText}>CLEAN BULK</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* Nutrition: calorie donut + macro breakdown + quality stats */}
+        <View style={styles.card}>
+          <CardWash />
+          <View style={styles.cardHeaderRow}>
+            <View style={styles.cardHeaderLeft}>
+              <View style={styles.iconChip}>
+                <Flame size={14} color={ACCENT} strokeWidth={2.4} />
+              </View>
+              <Text style={styles.sectionTitle}>NUTRITION</Text>
+            </View>
+            <View style={styles.densityChip}>
+              <Text style={styles.densityChipText}>{caloricDensity} KCAL/G</Text>
+            </View>
+          </View>
+
+          <View style={styles.nutritionRow}>
+            <MacroRing
+              calories={totalCalories}
+              segments={macros.map((m) => ({ color: m.color, percent: m.percent }))}
+            />
+
+            <View style={styles.macroList}>
+              {macros.map((m) => (
+                <View
+                  key={m.key}
+                  style={styles.macroItem}
+                  accessible
+                  accessibilityLabel={`${m.label.toLowerCase()} ${m.grams} grams, ${m.percent} percent of calories`}
+                >
+                  <View style={styles.macroTopRow}>
+                    <View style={[styles.macroDot, { backgroundColor: m.color }]} />
+                    <Text style={styles.macroLabel}>{m.label}</Text>
+                    <Text style={styles.macroGrams}>
+                      {m.grams}
+                      <Text style={styles.macroGramsUnit}> g</Text>
+                    </Text>
+                  </View>
+                  <View style={styles.macroTrack}>
+                    <View
+                      style={[
+                        styles.macroFill,
+                        { width: `${Math.max(2, m.percent)}%`, backgroundColor: m.color },
+                      ]}
+                    />
+                  </View>
+                  <Text style={styles.macroPercent}>{m.percent}% of calories</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+
+        </View>
+
+        {/* Detected ingredients with portion control */}
+        <View style={styles.card}>
+          <CardWash />
+          <View style={styles.cardHeaderRow}>
+            <View style={styles.cardHeaderLeft}>
+              <View style={styles.iconChip}>
+                <Utensils size={14} color={ACCENT} strokeWidth={2.4} />
+              </View>
+              <Text style={styles.sectionTitle}>INGREDIENTS</Text>
+              <View style={styles.countPill}>
+                <Text style={styles.countPillText}>{ingredients.length}</Text>
+              </View>
             </View>
             <Pressable
               onPress={() => {
                 triggerHaptic();
                 setIsEditingPortions((prev) => !prev);
               }}
-              style={styles.adjustTogglePressable}
+              hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel="Adjust ingredient portions"
+              accessibilityLabel={isEditingPortions ? "Done adjusting portions" : "Adjust ingredient portions"}
             >
               {({ pressed }) => (
                 <View
                   style={[
-                    styles.adjustToggleInner,
+                    styles.adjustToggle,
                     isEditingPortions && styles.adjustToggleActive,
-                    pressed && styles.adjustTogglePressed,
+                    pressed && styles.pressed,
                   ]}
                 >
-                  <Sliders size={12} color={isEditingPortions ? "#38BDF8" : "#94A3B8"} />
+                  {isEditingPortions ? (
+                    <Check size={12} color={ACCENT} strokeWidth={3} />
+                  ) : (
+                    <Sliders size={12} color={SLATE} strokeWidth={2.4} />
+                  )}
                   <Text
                     style={[
                       styles.adjustToggleText,
-                      isEditingPortions && styles.adjustToggleTextActive,
+                      isEditingPortions && { color: ACCENT },
                     ]}
                   >
                     {isEditingPortions ? "DONE" : "ADJUST"}
@@ -395,151 +596,148 @@ export default function MealAnalysisScreen() {
           </View>
 
           <View style={styles.ingredientsList}>
-            {ingredients.map((item) => {
-              const itemKcal = Math.round(
-                (item.caloriesPer100g * item.portionGrams) / 100,
-              );
+            {ingredients.map((item, index) => {
+              const factor = item.portionGrams / 100;
+              const itemKcal = Math.round(item.caloriesPer100g * factor);
+              const share = totalCalories > 0 ? Math.round((itemKcal / totalCalories) * 100) : 0;
+              const p = Math.round(item.proteinPer100g * factor);
+              const c = Math.round(item.carbsPer100g * factor);
+              const f = Math.round(item.fatPer100g * factor);
               return (
-                <View key={item.id} style={styles.ingredientRow}>
-                  {/* Color Pip */}
-                  <View
-                    style={[
-                      styles.ingredientPip,
-                      { backgroundColor: item.accentColor },
-                    ]}
-                  />
-
-                  {/* Main Info */}
-                  <View style={styles.ingredientInfo}>
-                    <Text style={styles.ingredientName}>{item.name}</Text>
-                    <Text style={styles.ingredientKcal}>~{itemKcal} KCAL</Text>
-                  </View>
-
-                  {/* Interactive Stepper or Compact Pill */}
-                  {isEditingPortions ? (
-                    <View style={styles.stepperContainer}>
-                      <Pressable
-                        style={styles.stepperPressable}
-                        onPress={() => handleUpdatePortion(item.id, -10)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Decrease ${item.name} portion`}
-                      >
-                        {({ pressed }) => (
-                          <View
-                            style={[
-                              styles.stepperBtnInner,
-                              pressed && styles.stepperBtnPressed,
-                            ]}
-                          >
-                            <Minus size={13} color="#38BDF8" strokeWidth={2.5} />
-                          </View>
-                        )}
-                      </Pressable>
-                      <Text style={styles.stepperValue}>{item.portionGrams}g</Text>
-                      <Pressable
-                        style={styles.stepperPressable}
-                        onPress={() => handleUpdatePortion(item.id, 10)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Increase ${item.name} portion`}
-                      >
-                        {({ pressed }) => (
-                          <View
-                            style={[
-                              styles.stepperBtnInner,
-                              pressed && styles.stepperBtnPressed,
-                            ]}
-                          >
-                            <Plus size={13} color="#38BDF8" strokeWidth={2.5} />
-                          </View>
-                        )}
-                      </Pressable>
-                    </View>
-                  ) : (
-                    <View style={styles.portionPill}>
-                      <Text style={styles.portionPillText}>
-                        {item.portionGrams}g
+                <View
+                  key={item.id}
+                  style={[styles.ingredientRow, index > 0 && styles.ingredientRowDivider]}
+                >
+                  <View style={styles.ingredientMain}>
+                    <View
+                      style={[
+                        styles.ingredientMark,
+                        {
+                          backgroundColor: `${item.accentColor}1F`,
+                          borderColor: `${item.accentColor}45`,
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.ingredientMarkText, { color: item.accentColor }]}>
+                        {item.name.charAt(0)}
                       </Text>
                     </View>
-                  )}
+
+                    <View style={styles.ingredientInfo}>
+                      <Text style={styles.ingredientName} numberOfLines={1}>
+                        {item.name}
+                      </Text>
+                      <Text style={styles.ingredientMacros} numberOfLines={1}>
+                        {itemKcal} kcal · {p}P · {c}C · {f}F
+                      </Text>
+                    </View>
+
+                    {isEditingPortions ? (
+                      <View style={styles.stepper}>
+                        <Pressable
+                          onPress={() => handleUpdatePortion(item.id, -10)}
+                          hitSlop={6}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Decrease ${item.name} portion`}
+                        >
+                          {({ pressed }) => (
+                            <View style={[styles.stepperBtn, pressed && styles.stepperBtnPressed]}>
+                              <Minus size={13} color={ACCENT} strokeWidth={2.6} />
+                            </View>
+                          )}
+                        </Pressable>
+                        <PortionInput
+                          name={item.name}
+                          grams={item.portionGrams}
+                          variant="stepper"
+                          onCommit={(g) => handleSetPortion(item.id, g)}
+                        />
+                        <Pressable
+                          onPress={() => handleUpdatePortion(item.id, 10)}
+                          hitSlop={6}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Increase ${item.name} portion`}
+                        >
+                          {({ pressed }) => (
+                            <View style={[styles.stepperBtn, pressed && styles.stepperBtnPressed]}>
+                              <Plus size={13} color={ACCENT} strokeWidth={2.6} />
+                            </View>
+                          )}
+                        </Pressable>
+                      </View>
+                    ) : (
+                      <PortionInput
+                        name={item.name}
+                        grams={item.portionGrams}
+                        variant="pill"
+                        onCommit={(g) => handleSetPortion(item.id, g)}
+                      />
+                    )}
+                  </View>
+
+                  {/* Share of the meal's calories */}
+                  <View style={styles.shareRow}>
+                    <View style={styles.shareTrack}>
+                      <View
+                        style={[
+                          styles.shareFill,
+                          { width: `${Math.max(2, share)}%`, backgroundColor: item.accentColor },
+                        ]}
+                      />
+                    </View>
+                    <Text style={styles.shareText}>{share}%</Text>
+                  </View>
                 </View>
               );
             })}
           </View>
-        </View>
 
-        {/* Nutritional Quality Telemetry Bar */}
-        <View style={styles.telemetryCard}>
-          <View style={styles.telemetryItem}>
-            <View style={styles.telemetryHeader}>
-              <Scale size={12} color="#38BDF8" />
-              <Text style={styles.telemetryLabel}>CALORIC DENSITY</Text>
-            </View>
-            <View style={styles.telemetryValueRow}>
-              <Text style={styles.telemetryValue}>{caloricDensity}</Text>
-              <Text style={styles.telemetryUnit}>kcal/g</Text>
-            </View>
-            <Text style={styles.telemetryMeta}>Optimal Satiety</Text>
-          </View>
-
-          <View style={styles.telemetryDivider} />
-
-          <View style={styles.telemetryItem}>
-            <View style={styles.telemetryHeader}>
-              <Activity size={12} color="#2DD4BF" />
-              <Text style={[styles.telemetryLabel, { color: "#2DD4BF" }]}>
-                NUTRIENT SCORE
-              </Text>
-            </View>
-            <View style={styles.telemetryValueRow}>
-              <Text style={styles.telemetryValue}>94</Text>
-              <Text style={[styles.telemetryUnit, { color: "#2DD4BF" }]}>
-                / 100
-              </Text>
-            </View>
-            <Text style={[styles.telemetryMeta, { color: "#2DD4BF" }]}>
-              Optimal Grade
+          {isEditingPortions ? (
+            <Text style={styles.adjustHint}>
+              Tap the grams to type an exact amount, or use − / + for 10 g steps.
             </Text>
-          </View>
+          ) : null}
         </View>
 
-        {/* Action Buttons */}
+        {/* Actions */}
         <View style={styles.actionsContainer}>
           <Pressable
-            style={styles.saveBtnPressable}
             onPress={handleSaveMeal}
             accessibilityRole="button"
-            accessibilityLabel="Save meal to log"
+            accessibilityLabel="Save meal to today's log"
           >
             {({ pressed }) => (
-              <View style={[styles.saveBtnInner, pressed && styles.saveBtnPressed]}>
+              <View style={[styles.saveBtn, pressed && styles.btnPressed]}>
                 <LinearGradient
                   colors={["#0284C7", "#0EA5E9", "#38BDF8"]}
                   start={{ x: 0, y: 0.5 }}
                   end={{ x: 1, y: 0.5 }}
                   style={styles.saveBtnGradient}
                 >
-                  <Check size={18} color="#FFFFFF" strokeWidth={2.8} style={{ marginRight: 8 }} />
+                  <Check size={18} color="#FFFFFF" strokeWidth={2.8} />
                   <Text style={styles.saveBtnText}>SAVE MEAL TO LOG</Text>
+                  <View style={styles.saveBtnKcal}>
+                    <Text style={styles.saveBtnKcalText}>{totalCalories} KCAL</Text>
+                  </View>
                 </LinearGradient>
               </View>
             )}
           </Pressable>
 
           <Pressable
-            style={styles.scanAgainPressable}
             onPress={handleScanAgain}
             accessibilityRole="button"
             accessibilityLabel="Scan another meal"
           >
             {({ pressed }) => (
-              <View style={[styles.scanAgainInner, pressed && styles.scanAgainPressed]}>
-                <RotateCcw size={15} color="#38BDF8" style={{ marginRight: 8 }} />
+              <View style={[styles.scanAgainBtn, pressed && styles.scanAgainPressed]}>
+                <RotateCcw size={15} color={ACCENT} strokeWidth={2.4} />
                 <Text style={styles.scanAgainText}>SCAN ANOTHER MEAL</Text>
               </View>
             )}
           </Pressable>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }
@@ -553,59 +751,39 @@ const styles = StyleSheet.create({
     paddingHorizontal: HORIZONTAL_PADDING,
     paddingTop: 4,
   },
+
+  // Title
   titleSection: {
-    marginTop: 2,
-    marginBottom: 16,
+    marginTop: 4,
+    marginBottom: 18,
+    gap: 4,
   },
-  metaBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    backgroundColor: "rgba(56, 189, 248, 0.08)",
-    borderWidth: 1,
-    borderColor: "rgba(56, 189, 248, 0.22)",
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 8,
-    marginBottom: 8,
-    gap: 6,
-  },
-  metaBadgeText: {
-    color: "#38BDF8",
-    fontSize: clampFontSize(10),
-    fontWeight: "700",
-    letterSpacing: 0.8,
-  },
-  metaBadgeDot: {
-    color: "#64748B",
-    fontSize: 9,
-  },
-  metaBadgeConfidence: {
-    color: "#2DD4BF",
-    fontSize: clampFontSize(10),
-    fontWeight: "700",
-    letterSpacing: 0.5,
+  eyebrow: {
+    ...typography.overline,
+    fontSize: 11,
+    lineHeight: 16,
+    color: ACCENT_SOFT,
   },
   mainTitle: {
     ...typography.pageTitle,
-    color: "#FFFFFF",
+    color: "#F6F8FF",
   },
+
+  // Hero
   heroCard: {
-    borderRadius: 22,
-    overflow: "hidden",
+    backgroundColor: SURFACE,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: "rgba(56, 189, 248, 0.2)",
-    backgroundColor: "#0D1422",
+    borderColor: "rgba(56,189,248,0.18)",
+    overflow: "hidden",
     marginBottom: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 14,
-    elevation: 4,
+  },
+  heroImageWrap: {
+    height: isSmallDevice ? 220 : 252,
   },
   heroImage: {
     width: "100%",
-    height: 190,
+    height: "100%",
   },
   heroTopRow: {
     position: "absolute",
@@ -616,437 +794,520 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  aiStatusBadge: {
+  aiChip: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(7, 12, 23, 0.82)",
+    gap: 6,
+    minHeight: 28,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: "rgba(9,14,23,0.78)",
     borderWidth: 1,
-    borderColor: "rgba(56, 189, 248, 0.35)",
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 20,
+    borderColor: "rgba(56,189,248,0.30)",
   },
   aiLiveDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#2DD4BF",
-    marginRight: 6,
+    backgroundColor: TEAL,
   },
-  aiStatusText: {
+  aiChipText: {
+    ...typography.badge,
     color: "#FFFFFF",
-    fontSize: clampFontSize(10),
-    fontWeight: "700",
-    letterSpacing: 0.6,
   },
-  heroBottomScrim: {
-    paddingHorizontal: 16,
-    paddingTop: 24,
-    paddingBottom: 16,
-    marginTop: -40,
-  },
-  dishName: {
-    color: "#FFFFFF",
-    fontSize: clampFontSize(18),
-    fontWeight: "800",
-    letterSpacing: 0.3,
-    marginBottom: 10,
-  },
-  dishPillsRow: {
+  matchChip: {
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  dishPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.06)",
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.12)",
+    gap: 5,
+    minHeight: 28,
     paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: 999,
+    backgroundColor: "rgba(9,14,23,0.78)",
+    borderWidth: 1,
+    borderColor: "rgba(45,212,191,0.35)",
+  },
+  matchChipText: {
+    ...typography.badge,
+    color: TEAL,
+    fontVariant: ["tabular-nums"],
+  },
+  heroTitleBlock: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    bottom: 12,
     gap: 4,
   },
-  dishPillValue: {
+  heroKicker: {
+    ...typography.overline,
+    color: ACCENT_SOFT,
+  },
+  dishName: {
+    ...typography.metric,
     color: "#FFFFFF",
-    fontSize: clampFontSize(12),
-    fontWeight: "700",
+    textShadowColor: "rgba(0,0,0,0.45)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 6,
   },
-  dishPillLabel: {
-    color: "#94A3B8",
-    fontSize: clampFontSize(9),
-    fontWeight: "700",
+  heroBody: {
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 16,
+    gap: 14,
   },
-  dishPillCyan: {
-    backgroundColor: "rgba(56, 189, 248, 0.12)",
-    borderColor: "rgba(56, 189, 248, 0.3)",
+  summaryBand: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
   },
-  dishPillValueCyan: {
-    color: "#38BDF8",
-    fontSize: clampFontSize(12),
-    fontWeight: "700",
+  summaryItem: {
+    flex: 1,
+    alignItems: "center",
+    gap: 4,
   },
-  dishPillLabelCyan: {
-    color: "#38BDF8",
-    fontSize: clampFontSize(9),
-    fontWeight: "700",
+  summaryLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
   },
-  dishTag: {
-    backgroundColor: "rgba(45, 212, 191, 0.1)",
+  summaryLabel: {
+    ...typography.overline,
+    color: SLATE,
+  },
+  summaryValue: {
+    ...typography.metric,
+    fontSize: isSmallDevice ? 18 : 20,
+    lineHeight: isSmallDevice ? 24 : 26,
+    color: "#FFFFFF",
+  },
+  summaryUnit: {
+    ...typography.metricUnit,
+    color: SLATE,
+  },
+  summaryDivider: {
+    width: 1,
+    height: 30,
+    backgroundColor: "rgba(255,255,255,0.10)",
+  },
+  goalFit: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 12,
+    borderRadius: 16,
+    backgroundColor: "rgba(45,212,191,0.08)",
     borderWidth: 1,
-    borderColor: "rgba(45, 212, 191, 0.28)",
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 8,
+    borderColor: "rgba(45,212,191,0.22)",
   },
-  dishTagText: {
-    color: "#2DD4BF",
-    fontSize: clampFontSize(10),
-    fontWeight: "700",
-    letterSpacing: 0.6,
+  goalFitIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(45,212,191,0.14)",
+    borderWidth: 1,
+    borderColor: "rgba(45,212,191,0.28)",
   },
+  goalFitCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  goalFitTitle: {
+    ...typography.cardTitle,
+    fontSize: 14,
+    lineHeight: 20,
+    color: "#FFFFFF",
+  },
+  goalFitText: {
+    ...typography.caption,
+    color: SLATE,
+  },
+  goalFitTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: "rgba(45,212,191,0.14)",
+    borderWidth: 1,
+    borderColor: "rgba(45,212,191,0.30)",
+  },
+  goalFitTagText: {
+    ...typography.badge,
+    color: TEAL,
+  },
+
+  // Shared card
   card: {
-    backgroundColor: "rgba(13, 19, 31, 0.88)",
-    borderRadius: 22,
+    backgroundColor: SURFACE,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: "rgba(56, 189, 248, 0.18)",
-    padding: 16,
+    borderColor: "rgba(56,189,248,0.18)",
+    padding: isSmallDevice ? 14 : 16,
     marginBottom: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 3,
+    overflow: "hidden",
   },
   cardHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 14,
+    marginBottom: 16,
   },
-  cardBadge: {
+  cardHeaderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexShrink: 1,
+  },
+  iconChip: {
+    width: 28,
+    height: 28,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(56,189,248,0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(56,189,248,0.24)",
+  },
+  sectionTitle: {
+    ...typography.sectionTitle,
+    color: "#F8FAFC",
+  },
+  densityChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.10)",
+  },
+  densityChipText: {
+    ...typography.badge,
+    color: SLATE,
+    fontVariant: ["tabular-nums"],
+  },
+  countPill: {
+    minWidth: 22,
+    height: 20,
+    paddingHorizontal: 6,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(56,189,248,0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(56,189,248,0.24)",
+  },
+  countPillText: {
+    ...typography.badge,
+    color: ACCENT,
+  },
+
+  // Nutrition
+  nutritionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: isSmallDevice ? 14 : 18,
+  },
+  ringWrap: {
+    width: RING_SIZE,
+    height: RING_SIZE,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ringCenter: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ringValue: {
+    ...typography.metricLarge,
+    fontSize: isSmallDevice ? 24 : 28,
+    lineHeight: isSmallDevice ? 30 : 34,
+    color: "#FFFFFF",
+  },
+  ringUnit: {
+    ...typography.overline,
+    color: SLATE,
+  },
+  macroList: {
+    flex: 1,
+    minWidth: 0,
+    gap: 12,
+  },
+  macroItem: {
+    gap: 5,
+  },
+  macroTopRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
   },
-  cardBadgeText: {
-    color: "#94A3B8",
-    fontSize: clampFontSize(10),
-    fontWeight: "700",
-    letterSpacing: 0.8,
-  },
-  caloriePill: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    backgroundColor: "rgba(56, 189, 248, 0.1)",
-    borderWidth: 1,
-    borderColor: "rgba(56, 189, 248, 0.28)",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    gap: 4,
-  },
-  caloriePillNumber: {
-    color: "#FFFFFF",
-    fontSize: clampFontSize(13),
-    fontWeight: "800",
-  },
-  caloriePillUnit: {
-    color: "#38BDF8",
-    fontSize: clampFontSize(10),
-    fontWeight: "700",
-  },
-  macroTrackContainer: {
-    marginBottom: 14,
-  },
-  macroTrack: {
+  macroDot: {
+    width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
-    flexDirection: "row",
-    overflow: "hidden",
-  },
-  macroSegment: {
-    height: "100%",
-  },
-  macrosRow: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  macroBox: {
-    flex: 1,
-    backgroundColor: "rgba(18, 26, 43, 0.5)",
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 11,
-  },
-  macroHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginBottom: 6,
-  },
-  macroDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
   },
   macroLabel: {
-    fontSize: clampFontSize(9),
-    fontWeight: "700",
-    letterSpacing: 0.5,
+    ...typography.overline,
+    color: SLATE,
+    flex: 1,
   },
-  macroValueRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 2,
-    marginBottom: 2,
-  },
-  macroValue: {
+  macroGrams: {
+    ...typography.cardTitle,
     color: "#FFFFFF",
-    fontSize: clampFontSize(20),
-    fontWeight: "800",
+    fontVariant: ["tabular-nums"],
   },
-  macroUnit: {
-    color: "#94A3B8",
-    fontSize: clampFontSize(11),
-    fontWeight: "700",
+  macroGramsUnit: {
+    ...typography.metricUnit,
+    color: SLATE,
+  },
+  macroTrack: {
+    height: 5,
+    borderRadius: 3,
+    overflow: "hidden",
+    backgroundColor: "rgba(255,255,255,0.08)",
+  },
+  macroFill: {
+    height: "100%",
+    borderRadius: 3,
   },
   macroPercent: {
-    color: "#64748B",
-    fontSize: clampFontSize(10),
-    fontWeight: "700",
+    ...typography.caption,
+    color: SLATE_DIM,
   },
-  adjustTogglePressable: {
-    borderRadius: 8,
-    overflow: "hidden",
-  },
-  adjustToggleInner: {
+
+  // Ingredients
+  adjustToggle: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.05)",
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.1)",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
     gap: 5,
+    minHeight: 30,
+    paddingHorizontal: 11,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.10)",
   },
   adjustToggleActive: {
-    backgroundColor: "rgba(56, 189, 248, 0.12)",
-    borderColor: "rgba(56, 189, 248, 0.35)",
-  },
-  adjustTogglePressed: {
-    opacity: 0.75,
+    backgroundColor: "rgba(56,189,248,0.12)",
+    borderColor: "rgba(56,189,248,0.35)",
   },
   adjustToggleText: {
-    color: "#94A3B8",
-    fontSize: clampFontSize(10),
-    fontWeight: "700",
-    letterSpacing: 0.6,
+    ...typography.buttonSmall,
+    color: SLATE,
   },
-  adjustToggleTextActive: {
-    color: "#38BDF8",
+  pressed: {
+    opacity: 0.75,
   },
-  ingredientsList: {
+  ingredientsList: {},
+  ingredientRow: {
+    paddingVertical: 12,
     gap: 8,
   },
-  ingredientRow: {
+  ingredientRowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.08)",
+  },
+  ingredientMain: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(18, 26, 43, 0.45)",
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    gap: 12,
   },
-  ingredientPip: {
-    width: 3.5,
-    height: 24,
-    borderRadius: 2,
-    marginRight: 12,
+  ingredientMark: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ingredientMarkText: {
+    ...typography.cardTitle,
   },
   ingredientInfo: {
     flex: 1,
-    justifyContent: "center",
+    minWidth: 0,
+    gap: 2,
   },
   ingredientName: {
+    ...typography.cardTitle,
+    fontSize: 14,
+    lineHeight: 20,
     color: "#FFFFFF",
-    fontSize: clampFontSize(13),
-    fontWeight: "700",
-    marginBottom: 2,
   },
-  ingredientKcal: {
-    color: "#94A3B8",
-    fontSize: clampFontSize(11),
-    fontWeight: "700",
+  ingredientMacros: {
+    ...typography.caption,
+    color: SLATE,
+    fontVariant: ["tabular-nums"],
   },
   portionPill: {
-    backgroundColor: "rgba(56, 189, 248, 0.1)",
-    borderWidth: 1,
-    borderColor: "rgba(56, 189, 248, 0.25)",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  portionPillText: {
-    color: "#38BDF8",
-    fontSize: clampFontSize(11),
-    fontWeight: "700",
-  },
-  stepperContainer: {
+    minWidth: 62,
     flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(10, 15, 26, 0.8)",
-    borderWidth: 1,
-    borderColor: "rgba(56, 189, 248, 0.3)",
-    borderRadius: 10,
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-    gap: 6,
-  },
-  stepperPressable: {
-    borderRadius: 6,
-    overflow: "hidden",
-  },
-  stepperBtnInner: {
-    width: 26,
-    height: 26,
-    borderRadius: 6,
-    backgroundColor: "rgba(56, 189, 248, 0.12)",
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: 10,
+    minHeight: 30,
+    borderRadius: 999,
+    backgroundColor: "rgba(56,189,248,0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(56,189,248,0.24)",
+  },
+  portionPillText: {
+    ...typography.buttonSmall,
+    color: ACCENT,
+    fontVariant: ["tabular-nums"],
+  },
+  stepper: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    padding: 3,
+    borderRadius: 999,
+    backgroundColor: "rgba(9,14,23,0.7)",
+    borderWidth: 1,
+    borderColor: "rgba(56,189,248,0.30)",
+  },
+  stepperBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(56,189,248,0.12)",
   },
   stepperBtnPressed: {
-    opacity: 0.7,
-    backgroundColor: "rgba(56, 189, 248, 0.25)",
+    backgroundColor: "rgba(56,189,248,0.28)",
   },
-  stepperValue: {
-    color: "#FFFFFF",
-    fontSize: clampFontSize(12),
-    fontWeight: "700",
-    minWidth: 38,
-    textAlign: "center",
+  portionFocused: {
+    borderColor: "transparent",
+    backgroundColor: "rgba(56,189,248,0.18)",
   },
-  telemetryCard: {
+  portionInput: {
+    ...typography.buttonSmall,
+    borderWidth: 0,
+    color: ACCENT,
+    minWidth: 26,
+    padding: 0,
+    margin: 0,
+    textAlign: "right",
+    fontVariant: ["tabular-nums"],
+  },
+  stepperField: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(13, 19, 31, 0.88)",
-    borderRadius: 18,
+    justifyContent: "center",
+    minWidth: 48,
+    height: 28,
+    paddingHorizontal: 4,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: "rgba(56, 189, 248, 0.16)",
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    marginBottom: 20,
+    borderColor: "transparent",
   },
-  telemetryItem: {
-    flex: 1,
-    alignItems: "center",
-  },
-  telemetryHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginBottom: 4,
-  },
-  telemetryLabel: {
-    color: "#94A3B8",
-    fontSize: clampFontSize(9),
-    fontWeight: "700",
-    letterSpacing: 0.6,
-  },
-  telemetryValueRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 3,
-    marginBottom: 2,
-  },
-  telemetryValue: {
+  stepperInput: {
+    ...typography.buttonSmall,
+    borderWidth: 0,
     color: "#FFFFFF",
-    fontSize: clampFontSize(20),
-    fontWeight: "800",
+    minWidth: 26,
+    padding: 0,
+    margin: 0,
+    textAlign: "right",
+    fontVariant: ["tabular-nums"],
   },
-  telemetryUnit: {
-    color: "#94A3B8",
-    fontSize: clampFontSize(11),
-    fontWeight: "700",
+  stepperUnit: {
+    ...typography.buttonSmall,
+    color: SLATE,
   },
-  telemetryMeta: {
-    color: "#64748B",
-    fontSize: clampFontSize(10),
-    fontWeight: "700",
+  shareRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingLeft: 50,
   },
-  telemetryDivider: {
-    width: 1,
-    height: 36,
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
+  shareTrack: {
+    flex: 1,
+    height: 4,
+    borderRadius: 2,
+    overflow: "hidden",
+    backgroundColor: "rgba(255,255,255,0.06)",
   },
+  shareFill: {
+    height: "100%",
+    borderRadius: 2,
+  },
+  shareText: {
+    ...typography.caption,
+    color: SLATE_DIM,
+    minWidth: 30,
+    textAlign: "right",
+    fontVariant: ["tabular-nums"],
+  },
+  adjustHint: {
+    ...typography.caption,
+    color: SLATE_DIM,
+    marginTop: 4,
+  },
+
+  // Actions
   actionsContainer: {
     gap: 12,
+    marginTop: 4,
     marginBottom: 8,
   },
-  saveBtnPressable: {
-    width: "100%",
-    borderRadius: 16,
-    overflow: "hidden",
-    shadowColor: "#0284C7",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  saveBtnInner: {
-    width: "100%",
+  saveBtn: {
     height: 54,
     borderRadius: 16,
     overflow: "hidden",
   },
-  saveBtnPressed: {
+  btnPressed: {
     opacity: 0.92,
     transform: [{ scale: 0.985 }],
   },
   saveBtnGradient: {
-    width: "100%",
-    height: "100%",
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 8,
   },
   saveBtnText: {
+    ...typography.button,
     color: "#FFFFFF",
-    fontSize: clampFontSize(12),
-    fontWeight: "700",
-    letterSpacing: 1,
   },
-  scanAgainPressable: {
-    width: "100%",
-    borderRadius: 15,
-    overflow: "hidden",
+  saveBtnKcal: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.18)",
   },
-  scanAgainInner: {
-    width: "100%",
+  saveBtnKcalText: {
+    ...typography.badge,
+    color: "#FFFFFF",
+  },
+  scanAgainBtn: {
     height: 50,
-    borderRadius: 15,
-    borderWidth: 1.5,
-    borderColor: "rgba(56, 189, 248, 0.35)",
-    backgroundColor: "rgba(14, 22, 38, 0.8)",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "rgba(56,189,248,0.30)",
+    backgroundColor: "rgba(17,26,37,0.8)",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 8,
   },
   scanAgainPressed: {
-    opacity: 0.85,
     transform: [{ scale: 0.985 }],
-    backgroundColor: "rgba(56, 189, 248, 0.15)",
-    borderColor: "rgba(56, 189, 248, 0.6)",
+    backgroundColor: "rgba(56,189,248,0.12)",
+    borderColor: "rgba(56,189,248,0.5)",
   },
   scanAgainText: {
-    color: "#38BDF8",
-    fontSize: clampFontSize(12),
-    fontWeight: "700",
-    letterSpacing: 0.8,
+    ...typography.button,
+    color: ACCENT,
   },
 });
