@@ -8,6 +8,7 @@ import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { Check, Minus, Pause, Play, Plus, RotateCcw, Timer } from "lucide-react-native";
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { RestOverBanner } from "./RestOverBanner";
 import { Platform, Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
 
 const ACCENT = "#38BDF8";
@@ -62,6 +63,7 @@ export const RestTimerCard: React.FC<RestTimerCardProps> = ({ defaultSeconds, ex
   const [draft, setDraft] = useState(String(target));
   const [editing, setEditing] = useState(false);
   const [roundsDone, setRoundsDone] = useState(0);
+  const [showBanner, setShowBanner] = useState(false);
 
   const endAtRef = useRef(0);
   const reminderRef = useRef<string | null>(null);
@@ -111,6 +113,7 @@ export const RestTimerCard: React.FC<RestTimerCardProps> = ({ defaultSeconds, ex
         setRemaining(0);
         setStatus("done");
         setRoundsDone((n) => n + 1);
+        setShowBanner(true);
         reminderRef.current = null; // the reminder fires by itself
         if (Platform.OS !== "web") {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -133,6 +136,7 @@ export const RestTimerCard: React.FC<RestTimerCardProps> = ({ defaultSeconds, ex
 
   const handlePrimary = () => {
     haptic(Haptics.ImpactFeedbackStyle.Medium);
+    setShowBanner(false);
     if (status === "running") {
       setStatus("paused");
       cancelReminder();
@@ -142,6 +146,18 @@ export const RestTimerCard: React.FC<RestTimerCardProps> = ({ defaultSeconds, ex
       startFrom(target);
     }
   };
+
+  /** Banner "+30S REST": keep resting 30s more, counting on from the target. */
+  const extendRest = () => {
+    haptic();
+    setShowBanner(false);
+    const next = clampRest(target + 30);
+    setTarget(next);
+    setDraft(String(next));
+    startFrom(next - target);
+  };
+
+  const closeBanner = useCallback(() => setShowBanner(false), []);
 
   const handleReset = () => {
     haptic();
@@ -376,6 +392,22 @@ export const RestTimerCard: React.FC<RestTimerCardProps> = ({ defaultSeconds, ex
           </TouchableOpacity>
         ) : null}
       </View>
+      <RestOverBanner
+        visible={showBanner}
+        meta={fmt(target)}
+        body={`Time for your next set of ${exerciseName}.`}
+        primaryLabel="NEXT SET"
+        onPrimary={() => {
+          // Next set: reset the timer so it's ready to rest again after this set.
+          haptic(Haptics.ImpactFeedbackStyle.Medium);
+          setShowBanner(false);
+          cancelReminder();
+          setStatus("idle");
+          setRemaining(target);
+        }}
+        onExtend={extendRest}
+        onClose={closeBanner}
+      />
     </View>
   );
 };
