@@ -2,10 +2,12 @@ import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { Camera, User as UserIcon } from "lucide-react-native";
-import { Alert, Image, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Image, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/shared/components/typography";
-import Svg, { Path } from "react-native-svg";
+import { typography } from "@/theme/typography";
 import { useProfileSetupStore } from "../store/profileSetupStore";
+
+const ACCENT = "#38BDF8";
 
 export function AvatarUploadSection() {
   const { data, updateData } = useProfileSetupStore();
@@ -38,59 +40,55 @@ export function AvatarUploadSection() {
     }
   };
 
+  const hasPhoto = Boolean(data.avatarUri);
+
   return (
     <View style={styles.avatarSection}>
-      <View style={styles.avatarWrapper}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Upload profile photo"
-          onPress={handlePickAvatar}
-          style={({ pressed }) => [
-            styles.avatarButton,
-            pressed && styles.pressed,
-          ]}
-        >
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Upload profile photo"
+        activeOpacity={0.85}
+        onPress={handlePickAvatar}
+      >
+        <View style={styles.halo}>
           <LinearGradient
-            colors={["#4F46E5", "#38BDF8", "#2DD4BF"]}
+            colors={["#7DD3FC", ACCENT, "#0284C7"]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={styles.avatarRingGradient}
+            style={styles.ring}
           >
-            <View style={styles.avatarInner}>
-              {data.avatarUri ? (
-                <Image
-                  source={{ uri: data.avatarUri }}
-                  style={styles.avatarImage}
-                />
+            <View style={styles.inner}>
+              {hasPhoto ? (
+                <Image source={{ uri: data.avatarUri! }} style={styles.image} />
               ) : (
-                <UserIcon size={38} color="#64748B" strokeWidth={1.8} />
+                <LinearGradient
+                  colors={["#16263A", "#0E1724"]}
+                  start={{ x: 0.5, y: 0 }}
+                  end={{ x: 0.5, y: 1 }}
+                  style={styles.placeholder}
+                >
+                  <UserIcon size={34} color="#7DD3FC" strokeWidth={1.7} />
+                </LinearGradient>
               )}
             </View>
           </LinearGradient>
-
-          <View style={styles.cameraBadge}>
-            <LinearGradient
-              colors={["#7C3AED", "#6366F1"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.cameraGradient}
-            >
-              <Camera size={12} color="#FFFFFF" strokeWidth={2.2} />
-            </LinearGradient>
-          </View>
-        </Pressable>
-
-        <View style={styles.sparkleCluster} pointerEvents="none">
-          <Svg width="44" height="44" viewBox="0 0 44 44" fill="none">
-            <Path
-              d="M36 16L33.5 10.5L28 8L33.5 5.5L36 0L38.5 5.5L44 8L38.5 10.5L36 16ZM36 44L33.5 38.5L28 36L33.5 33.5L36 28L38.5 33.5L44 36L38.5 38.5L36 44ZM16 38L11 27L0 22L11 17L16 6L21 17L32 22L21 27L16 38ZM16 28.3L18 24L22.3 22L18 20L16 15.7L14 20L9.7 22L14 24L16 28.3Z"
-              fill="#FF9A5A"
-            />
-          </Svg>
         </View>
-      </View>
 
-      <Text style={styles.uploadPhotoText}>UPLOAD PHOTO</Text>
+        <View style={styles.cameraBadge}>
+          <LinearGradient
+            colors={["#38BDF8", "#0EA5E9", "#0284C7"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.cameraGradient}
+          >
+            <Camera size={13} color="#FFFFFF" strokeWidth={2.3} />
+          </LinearGradient>
+        </View>
+      </TouchableOpacity>
+
+      <Text style={styles.uploadLabel}>
+        {hasPhoto ? "CHANGE PHOTO" : "UPLOAD PHOTO"}
+      </Text>
     </View>
   );
 }
@@ -98,78 +96,57 @@ export function AvatarUploadSection() {
 const styles = StyleSheet.create({
   avatarSection: {
     alignItems: "center",
-    marginBottom: 16,
-    marginTop: 4,
+    marginTop: 2,
+    marginBottom: 18,
   },
-  avatarWrapper: {
-    position: "relative",
-    alignItems: "center",
-    justifyContent: "center",
+  halo: {
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    padding: 4,
+    backgroundColor: "rgba(56, 189, 248, 0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(56, 189, 248, 0.18)",
   },
-  avatarButton: {
-    position: "relative",
+  ring: {
+    flex: 1,
+    borderRadius: 48,
+    padding: 2,
   },
-  avatarRingGradient: {
-    width: 94,
-    height: 94,
-    borderRadius: 47,
-    padding: 2.5,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#2DD4BF",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 8,
-  },
-  avatarInner: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 44.5,
-    backgroundColor: "#131520",
-    alignItems: "center",
-    justifyContent: "center",
+  inner: {
+    flex: 1,
+    borderRadius: 46,
     overflow: "hidden",
+    backgroundColor: "#0E1724",
   },
-  avatarImage: {
+  placeholder: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  image: {
     width: "100%",
     height: "100%",
   },
   cameraBadge: {
     position: "absolute",
-    bottom: 0,
-    right: 0,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    borderWidth: 2.5,
-    borderColor: "#0E0F17",
+    bottom: 2,
+    right: 2,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 3,
+    borderColor: "#0B111A",
     overflow: "hidden",
-    shadowColor: "#7C3AED",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.5,
-    shadowRadius: 3,
   },
   cameraGradient: {
-    width: "100%",
-    height: "100%",
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
   },
-  sparkleCluster: {
-    position: "absolute",
-    right: -100,
-    top: 50,
-  },
-  uploadPhotoText: {
-    color: "#94A3B8",
-    fontSize: 14,
-    lineHeight: 17,
-    fontWeight: "400",
-    letterSpacing: 1.2,
-    marginTop: 20,
-  },
-  pressed: {
-    opacity: 0.82,
-    transform: [{ scale: 0.985 }],
+  uploadLabel: {
+    ...typography.overline,
+    color: "#7DD3FC",
+    marginTop: 12,
   },
 });

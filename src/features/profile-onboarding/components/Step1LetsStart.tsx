@@ -1,4 +1,5 @@
 import { StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "@/shared/components/typography";
 import { useProfileSetupStore } from "../store/profileSetupStore";
 import { AgeSlider } from "./AgeSlider";
@@ -14,12 +15,21 @@ export function Step1LetsStart() {
   return (
     <View style={styles.container}>
       <View style={styles.hero}>
-        <Text style={styles.title}>LET'S START</Text>
+        <Text style={styles.title}>
+          LET'S <Text style={styles.titleAccent}>START</Text>
+        </Text>
       </View>
       <AvatarUploadSection />
       <ProfileFormInputs />
       <GenderSelectionRow />
       <View style={styles.ageCard}>
+        <LinearGradient
+          colors={["rgba(56, 189, 248, 0.10)", "rgba(56, 189, 248, 0)"]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 0.6, y: 0.5 }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        />
         <View style={styles.ageInfo}>
           <Text style={styles.ageTitle} numberOfLines={1}>
             SELECT AGE
@@ -58,45 +68,37 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.pageTitle,
-    color: "#22D3EE",
+    color: "#FFFFFF",
   },
-
+  titleAccent: {
+    color: "#38BDF8",
+  },
   ageCard: {
     width: "100%",
-    height: 76,
+    height: 78,
     borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: "#2DD4BF",
-    backgroundColor: "#12131C",
+    borderWidth: 1,
+    borderColor: "rgba(56, 189, 248, 0.22)",
+    backgroundColor: "#111A25",
     paddingLeft: 18,
-    paddingRight: 8,
-    paddingVertical: 4,
+    paddingRight: 6,
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 14,
-    shadowColor: "#2DD4BF",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
+    marginBottom: 16,
+    overflow: "hidden",
   },
   ageInfo: {
-    width: 100,
+    width: 96,
     flexShrink: 0,
     justifyContent: "center",
   },
   ageTitle: {
-    color: "#FFFFFF",
-    fontSize: 9,
-    lineHeight: 12,
-    fontWeight: "700",
-    letterSpacing: 1.2,
-    textTransform: "uppercase",
+    ...typography.overline,
+    color: "#F1F5F9",
   },
   ageSubtitle: {
-    color: "#22D3EE",
-    fontSize: 10,
-    lineHeight: 13,
-    fontWeight: "600",
+    ...typography.caption,
+    color: "#7DD3FC",
     marginTop: 3,
   },
 });

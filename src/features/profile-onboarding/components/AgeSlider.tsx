@@ -240,17 +240,17 @@ const styles = StyleSheet.create({
   },
   tickIndicatorContainer: {
     position: "absolute",
-    top: 13,
+    top: 10,
     left: 0,
     right: 0,
     alignItems: "center",
     zIndex: 10,
   },
   tickMark: {
-    width: 2.5,
-    height: 5.5,
-    borderRadius: 1.25,
-    backgroundColor: "#FFFFFF",
+    width: 16,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: "#38BDF8",
   },
   scrollContent: {
     height: "100%",
