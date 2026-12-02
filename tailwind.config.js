@@ -9,7 +9,7 @@ module.exports = {
     // Prefer typography roles (src/theme/typography.ts) over font classes.
     fontFamily: {
       sans: ["Inter_400Regular"],
-      "page-title": ["Montserrat_800ExtraBold"],
+      "page-title": ["Montserrat_700Bold"],
     },
     extend: {
       colors: {

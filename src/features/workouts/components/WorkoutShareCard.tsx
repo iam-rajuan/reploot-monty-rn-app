@@ -1,4 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
+import { BrandLogo } from "@/shared/components/branding";
 import { CheckCircle2, Clock, Flame, Target, Trophy, Zap } from "lucide-react-native";
 import React, { forwardRef } from "react";
 import { StyleSheet, View } from "react-native";
@@ -120,12 +121,9 @@ export function ShareCardTopBar({
   theme: ShareCardTheme;
   dateLabel: string;
 }) {
-  const t = SHARE_CARD_THEMES[theme];
   return (
     <View style={styles.topRow}>
-      <Text style={styles.brand}>
-        REP<Text style={[styles.brand, { color: t.accent }]}>LOOT</Text>
-      </Text>
+      <BrandLogo size="sm" />
       <View style={styles.datePill}>
         <Text style={styles.dateText}>{dateLabel}</Text>
       </View>

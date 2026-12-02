@@ -1,66 +1,132 @@
-import React from "react";
+import React, { useId } from "react";
 import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { Text } from "@/shared/components/typography";
 import { typography } from "@/theme/typography";
+import { BRAND_MARK_RATIO, BRAND_CYAN, BrandMark } from "./BrandMark";
 
-/** Brand sky blue used for the second half of the wordmark ("LOOT"). */
-export const BRAND_ACCENT = "#38BDF8";
+/** Brand accent (the cyan half of the mark). */
+export const BRAND_ACCENT = BRAND_CYAN;
+
+type LogoSize = "sm" | "md" | "lg" | "hero" | "display";
+
+const FONT_SIZE: Record<LogoSize, number> = {
+  sm: 18,
+  md: 20,
+  lg: 24,
+  hero: 32,
+  display: 48,
+};
+
+// Montserrat metrics (per 1em): ascender 0.968, descender 0.251, x-height ~0.53.
+const ASCENT = 0.968;
+const DESCENT = 0.251;
+// The mark's rings sit on the baseline; they occupy 84% of its height and
+// the cyan tip dips 7.5% below them.
+const MARK_HEIGHT_EM = 0.7;
+const MARK_TIP_DROP = 0.075;
 
 export interface BrandLogoProps {
-  /** The text to display. Defaults to "REPLOOT" */
-  text?: string;
-  /** Size tier: "sm" (18), "md" (20, headers), "lg" (24), "hero" (32), "display" (48, splash) */
-  size?: "sm" | "md" | "lg" | "hero" | "display";
-  /** Colour of the first half ("REP"). Defaults to white. */
+  /** Size tier: "sm" (18), "md" (20, headers), "lg" (24), "hero" (32), "display" (48). */
+  size?: LogoSize;
+  /**
+   * "wordmark" (default): Repl∞t — the mark replaces the double "o".
+   * "lockup": large mark stacked above the wordmark (splash / hero).
+   * "mark": the infinity mark on its own.
+   */
+  variant?: "wordmark" | "lockup" | "mark";
+  /** Wordmark text colour. Defaults to white. */
   color?: string;
-  /** Colour of the second half ("LOOT"). Defaults to brand sky blue. */
-  accentColor?: string;
-  /** How many leading letters use `color`; the rest use `accentColor`. */
-  splitAt?: number;
-  /** Optional athletic kinetic forward slant (-7deg) */
+  /** Render the mark in a single colour instead of mint + cyan. */
+  monochrome?: string;
+  /** Optional athletic forward slant (-7deg). */
   skew?: boolean;
-  /** Additional container styling */
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
 
-/** Two-tone REPLOOT wordmark: white "REP" + sky-blue "LOOT". */
+/** Reploot logo: white "Repl" + infinity mark + "t". */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
-  text = "REPLOOT",
   size = "md",
+  variant = "wordmark",
   color = "#FFFFFF",
-  accentColor = BRAND_ACCENT,
-  splitAt = 3,
+  monochrome,
   skew = false,
   style,
   testID = "brand-logo",
 }) => {
-  const upper = text.toUpperCase();
-  const head = upper.slice(0, splitAt);
-  const tail = upper.slice(splitAt);
+  const idPrefix = `rm${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const fontSize = FONT_SIZE[size];
+  const lineHeight = Math.round(fontSize * 1.2);
+  const textStyle = [
+    styles.text,
+    { fontSize, lineHeight, letterSpacing: fontSize * 0.01, color },
+  ];
 
-  const sizeStyle =
-    size === "display"
-      ? styles.displaySize
-      : size === "hero"
-        ? styles.heroSize
-        : size === "lg"
-          ? styles.lgSize
-          : size === "sm"
-            ? styles.smSize
-            : styles.mdSize;
+  if (variant === "mark") {
+    return (
+      <View
+        style={[skew && styles.skewed, style]}
+        testID={testID}
+        accessibilityRole="image"
+        accessibilityLabel="Reploot"
+      >
+        <BrandMark height={fontSize * 1.4} monochrome={monochrome} idPrefix={idPrefix} />
+      </View>
+    );
+  }
+
+  // Place the mark so its rings sit on the text baseline.
+  const markHeight = fontSize * MARK_HEIGHT_EM;
+  const contentTop = (lineHeight - fontSize * (ASCENT + DESCENT)) / 2;
+  const baselineFromBottom = lineHeight - (contentTop + fontSize * ASCENT);
+  const markBottom = baselineFromBottom - markHeight * MARK_TIP_DROP;
+
+  const wordmark = (
+    <View style={[styles.row, { height: lineHeight }]}>
+      <Text style={textStyle}>Repl</Text>
+      <View
+        style={{
+          marginBottom: markBottom,
+          marginHorizontal: fontSize * 0.03,
+          width: markHeight * BRAND_MARK_RATIO,
+        }}
+      >
+        <BrandMark
+          height={markHeight}
+          monochrome={monochrome}
+          idPrefix={`${idPrefix}w`}
+        />
+      </View>
+      <Text style={textStyle}>t</Text>
+    </View>
+  );
+
+  if (variant === "lockup") {
+    return (
+      <View
+        style={[styles.lockup, skew && styles.skewed, style]}
+        testID={testID}
+        accessibilityRole="header"
+        accessibilityLabel="Reploot"
+      >
+        <BrandMark
+          height={fontSize * 2.3}
+          monochrome={monochrome}
+          idPrefix={`${idPrefix}l`}
+        />
+        <View style={{ marginTop: fontSize * 0.35 }}>{wordmark}</View>
+      </View>
+    );
+  }
 
   return (
     <View
       style={[styles.container, skew && styles.skewed, style]}
       testID={testID}
       accessibilityRole="header"
-      accessibilityLabel={text}
+      accessibilityLabel="Reploot"
     >
-      <Text style={[styles.baseText, sizeStyle, { color }]}>
-        {head}
-        <Text style={[styles.baseText, sizeStyle, { color: accentColor }]}>{tail}</Text>
-      </Text>
+      {wordmark}
     </View>
   );
 };
@@ -70,37 +136,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
+  row: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+  },
+  lockup: {
+    alignItems: "center",
+  },
   skewed: {
     transform: [{ skewX: "-7deg" }],
   },
-  baseText: {
+  text: {
     ...typography.brandLogo,
-    includeFontPadding: false,
-  },
-  smSize: {
-    fontSize: 18,
-    lineHeight: 22,
-    letterSpacing: 1.2,
-  },
-  mdSize: {
-    fontSize: 20,
-    lineHeight: 24,
-    letterSpacing: 1.5,
-  },
-  lgSize: {
-    fontSize: 24,
-    lineHeight: 28,
-    letterSpacing: 1.8,
-  },
-  heroSize: {
-    ...typography.brandLogoHero,
-    includeFontPadding: false,
-  },
-  displaySize: {
-    ...typography.brandLogoHero,
-    fontSize: 48,
-    lineHeight: 54,
-    letterSpacing: 3,
+    textTransform: "none",
     includeFontPadding: false,
   },
 });

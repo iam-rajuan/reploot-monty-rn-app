@@ -67,7 +67,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       >
         {/* Brand Title Centered */}
         <View style={styles.centerContainer}>
-          <BrandLogo size="display" />
+          <BrandLogo size="display" variant="lockup" />
         </View>
 
         {/* Bottom Tagline with tracking */}

@@ -21,7 +21,7 @@ import { fontFamilies } from "./fonts";
  * Type scale (px): 8 · 9 · 10 · 11 · 12 · 13 · 14 · 16 · 18 · 20 · 22 · 24 · 28 · 32 · 40 · 48
  * New sizes should come from this scale.
  *
- * Supported weights: Inter 400–800, system heavy 900, Montserrat 800.
+ * Supported weights: Inter 400–800, system heavy 900, Montserrat 700.
  *
  * Alignment: roles do not set `textAlign`, so text follows its layout's
  * start edge. Center a title only where the layout itself is centered (for
@@ -63,8 +63,8 @@ export const typography = {
   },
   /** Brand identity wordmark for the app logo ("REPLOOT"). */
   brandLogo: {
-    fontFamily: montserrat[800],
-    fontWeight: "800",
+    fontFamily: montserrat[700],
+    fontWeight: "700",
     fontSize: 20,
     lineHeight: 24,
     letterSpacing: 1.5,
@@ -72,8 +72,8 @@ export const typography = {
   },
   /** Hero brand identity wordmark for splash, auth, and onboarding hero screens. */
   brandLogoHero: {
-    fontFamily: montserrat[800],
-    fontWeight: "800",
+    fontFamily: montserrat[700],
+    fontWeight: "700",
     fontSize: 32,
     lineHeight: 38,
     letterSpacing: 2.5,
