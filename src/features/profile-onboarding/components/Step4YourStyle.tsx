@@ -68,9 +68,7 @@ export function Step4YourStyle() {
   return (
     <View style={styles.container}>
       <View style={styles.hero}>
-        <Text style={styles.title}>
-          YOUR <Text style={styles.titleAccent}>STYLE</Text>
-        </Text>
+        <Text style={styles.title}>YOUR STYLE</Text>
       </View>
 
       {/* 2 Location Cards: GYM vs HOME */}
@@ -159,9 +157,6 @@ const styles = StyleSheet.create({
   title: {
     ...typography.pageTitle,
     color: "#FFFFFF",
-  },
-  titleAccent: {
-    color: "#38BDF8",
   },
   locationGroup: {
     width: "100%",

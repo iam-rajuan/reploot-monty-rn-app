@@ -84,9 +84,7 @@ export function Step3YourGoal() {
   return (
     <View style={styles.container}>
       <View style={styles.hero}>
-        <Text style={styles.title}>
-          YOUR <Text style={styles.titleAccent}>GOAL</Text>
-        </Text>
+        <Text style={styles.title}>YOUR GOAL</Text>
       </View>
       <View style={[styles.gridContainer, { width: cardWidth * 2 + cardGap }]}>
         {GOAL_PAIRS.map((pair, rowIndex) => (
@@ -130,9 +128,6 @@ const styles = StyleSheet.create({
   title: {
     ...typography.pageTitle,
     color: "#FFFFFF",
-  },
-  titleAccent: {
-    color: "#38BDF8",
   },
   gridContainer: {
     marginBottom: 6,

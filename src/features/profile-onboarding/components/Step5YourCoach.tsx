@@ -134,9 +134,7 @@ export function Step5YourCoach() {
   return (
     <View style={styles.container}>
       <View style={styles.hero}>
-        <Text style={styles.title}>
-          YOUR <Text style={styles.titleAccent}>COACH</Text>
-        </Text>
+        <Text style={styles.title}>YOUR COACH</Text>
       </View>
 
       <View
@@ -288,9 +286,6 @@ const styles = StyleSheet.create({
   title: {
     ...typography.pageTitle,
     color: "#FFFFFF",
-  },
-  titleAccent: {
-    color: "#38BDF8",
   },
   chamberContainer: {
     position: "relative",

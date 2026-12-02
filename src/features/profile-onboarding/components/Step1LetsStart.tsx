@@ -15,9 +15,7 @@ export function Step1LetsStart() {
   return (
     <View style={styles.container}>
       <View style={styles.hero}>
-        <Text style={styles.title}>
-          LET'S <Text style={styles.titleAccent}>START</Text>
-        </Text>
+        <Text style={styles.title}>LET'S START</Text>
       </View>
       <AvatarUploadSection />
       <ProfileFormInputs />
@@ -69,9 +67,6 @@ const styles = StyleSheet.create({
   title: {
     ...typography.pageTitle,
     color: "#FFFFFF",
-  },
-  titleAccent: {
-    color: "#38BDF8",
   },
   ageCard: {
     width: "100%",
