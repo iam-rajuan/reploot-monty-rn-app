@@ -31,29 +31,15 @@ export const OnboardingSlide: React.FC<OnboardingSlideProps> = React.memo(
           source={slide.image}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
-          transition={250}
+          contentPosition="top center"
+          transition={180}
           priority="high"
+          cachePolicy="memory-disk"
         />
-
-        {/* Atmospheric Amber Embers & Cyber Line */}
-        {slide.id === "trainer" && (
-          <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            <View style={styles.cyberLine} />
-            <View style={[styles.emberGlow, { top: "18%", right: "32%" }]}>
-              <View style={styles.emberCore} />
-            </View>
-            <View style={[styles.emberGlow, { top: "34%", left: "11%" }]}>
-              <View style={styles.emberCore} />
-            </View>
-            <View style={[styles.emberGlow, { top: "84%", right: "18%" }]}>
-              <View style={styles.emberCore} />
-            </View>
-          </View>
-        )}
 
         {/* Top subtle gradient for status bar / header readability */}
         <LinearGradient
-          colors={["rgba(17, 19, 30, 0.55)", "rgba(17, 19, 30, 0)"]}
+          colors={["rgba(11, 15, 22, 0.7)", "rgba(11, 15, 22, 0)"]}
           locations={[0, 1]}
           style={styles.topGradient}
           pointerEvents="none"
@@ -61,8 +47,13 @@ export const OnboardingSlide: React.FC<OnboardingSlideProps> = React.memo(
 
         {/* Onboarding Overlay - Dark gradient at the bottom so text pops */}
         <LinearGradient
-          colors={["rgba(17, 19, 30, 0)", "rgba(17, 19, 30, 0.65)", "#11131E"]}
-          locations={[0, 0.45, 1]}
+          colors={[
+            "rgba(11, 15, 22, 0)",
+            "rgba(11, 15, 22, 0.35)",
+            "rgba(11, 15, 22, 0.82)",
+            "#0B0F16",
+          ]}
+          locations={[0.3, 0.5, 0.7, 0.9]}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
           style={StyleSheet.absoluteFill}
@@ -119,42 +110,14 @@ export const OnboardingSlide: React.FC<OnboardingSlideProps> = React.memo(
 const styles = StyleSheet.create({
   container: {
     overflow: "hidden",
-    backgroundColor: "#11131E",
-  },
-  cyberLine: {
-    position: "absolute",
-    top: "14%",
-    left: "-15%",
-    width: "70%",
-    height: 1,
-    backgroundColor: "rgba(45, 212, 191, 0.22)",
-    transform: [{ rotate: "-15deg" }],
-  },
-  emberGlow: {
-    position: "absolute",
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: "rgba(249, 115, 22, 0.25)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  emberCore: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "#FDBA74",
-    shadowColor: "#F97316",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.9,
-    shadowRadius: 5,
+    backgroundColor: "#0B0F16",
   },
   topGradient: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
-    height: 140,
+    height: 160,
     zIndex: 1,
   },
   textContainer: {
@@ -172,6 +135,9 @@ const styles = StyleSheet.create({
     ...typography.pageTitleHero,
     color: "#FFFFFF",
     textAlign: "center",
+    textShadowColor: "rgba(0, 0, 0, 0.55)",
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 14,
   },
   titleLineAccent: {
     color: "#00F2FE",
