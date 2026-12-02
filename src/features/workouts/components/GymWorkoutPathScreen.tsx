@@ -1,16 +1,10 @@
 import { CustomHeader } from "@/shared/components/navigation/CustomHeader";
+import { WorkoutDayIcon } from "./WorkoutDayIcon";
 import { XpBadge } from "@/shared/components/ui/XpBadge";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
-import {
-  ArrowRight,
-  BicepsFlexed,
-  Dumbbell,
-  Footprints,
-  LibraryBig,
-  PersonStanding,
-} from "lucide-react-native";
+import { ArrowRight } from "lucide-react-native";
 import React, { useState } from "react";
 import {
   Dimensions,
@@ -22,7 +16,6 @@ import {
 } from "react-native";
 import { Text } from "@/shared/components/typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle, Line, Path } from "react-native-svg";
 import {
   DynamicWorkoutPathDetail,
   WORKOUT_PATH_DETAILS_MAP,
@@ -72,53 +65,6 @@ const SURFACE_WASH = [
   "rgba(139,92,246,0.06)",
   "rgba(255,255,255,0.02)",
 ] as const;
-
-/** Bench press: side view — lifter on a bench pressing a plated barbell. */
-const GymPushIcon = () => (
-  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
-    {/* Barbell with plates */}
-    <Path d="M2.5 7.5h15" stroke={CARD_ACCENT} strokeWidth="1.6" strokeLinecap="round" />
-    <Path d="M4.5 5.2v4.6M15.5 5.2v4.6" stroke={CARD_ACCENT} strokeWidth="2.6" strokeLinecap="round" />
-    {/* Arms pressing the bar up */}
-    <Path d="M9.6 14.2V7.5" stroke={CARD_ACCENT} strokeWidth="1.7" strokeLinecap="round" />
-    {/* Head + torso lying on the bench */}
-    <Circle cx="6.4" cy="14" r="1.6" stroke={CARD_ACCENT} strokeWidth="1.6" />
-    <Path d="M8.2 14.4h7.3l2.4 2.6v3" stroke={CARD_ACCENT} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-    {/* Bench */}
-    <Path d="M4.5 17h11.5M6.5 17v3M14 17v3" stroke={CARD_ACCENT} strokeWidth="1.6" strokeLinecap="round" opacity={0.6} />
-  </Svg>
-);
-
-/** Pull-up: athlete hanging from a bar, elbows bent, chin just under the bar. */
-const GymPullIcon = () => (
-  <Svg width={23} height={23} viewBox="0 0 24 24" fill="none">
-    {/* Bar + mounts */}
-    <Path
-      d="M3 3.5h18M5 2v3M19 2v3"
-      stroke={CARD_ACCENT}
-      strokeWidth="1.7"
-      strokeLinecap="round"
-    />
-    {/* Arms: hands on the bar, elbows out, down to the shoulders */}
-    <Path
-      d="M8 3.8 6.6 7.6 9.4 10.6M16 3.8l1.4 3.8-2.8 3"
-      stroke={CARD_ACCENT}
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    {/* Head */}
-    <Circle cx="12" cy="7.6" r="1.8" stroke={CARD_ACCENT} strokeWidth="1.7" />
-    {/* Shoulders, torso, legs */}
-    <Path
-      d="M9.4 10.6h5.2M12 10.6v5.4M12 16l-2 5M12 16l2 5"
-      stroke={CARD_ACCENT}
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
 
 export interface GymWorkoutPathScreenProps {
   onSelectPath?: (pathId: WorkoutPathId) => void;
@@ -247,7 +193,7 @@ export const GymWorkoutPathScreen: React.FC<GymWorkoutPathScreenProps> = ({
       arrowColor: CARD_ACCENT,
       iconBg: CARD_ACCENT_BACKGROUND,
       iconBorder: CARD_ACCENT_BORDER,
-      icon: <GymPushIcon />,
+      icon: <WorkoutDayIcon id="push" size={23} />,
     },
     {
       id: "pull",
@@ -259,7 +205,7 @@ export const GymWorkoutPathScreen: React.FC<GymWorkoutPathScreenProps> = ({
       arrowColor: CARD_ACCENT,
       iconBg: CARD_ACCENT_BACKGROUND,
       iconBorder: CARD_ACCENT_BORDER,
-      icon: <GymPullIcon />,
+      icon: <WorkoutDayIcon id="pull" size={23} />,
     },
     {
       id: "chest",
@@ -271,7 +217,7 @@ export const GymWorkoutPathScreen: React.FC<GymWorkoutPathScreenProps> = ({
       arrowColor: CARD_ACCENT,
       iconBg: CARD_ACCENT_BACKGROUND,
       iconBorder: CARD_ACCENT_BORDER,
-      icon: <Dumbbell size={21} strokeWidth={1.9} color={CARD_ACCENT} />,
+      icon: <WorkoutDayIcon id="chest" size={23} />,
     },
     {
       id: "upper",
@@ -283,7 +229,7 @@ export const GymWorkoutPathScreen: React.FC<GymWorkoutPathScreenProps> = ({
       arrowColor: CARD_ACCENT,
       iconBg: CARD_ACCENT_BACKGROUND,
       iconBorder: CARD_ACCENT_BORDER,
-      icon: <BicepsFlexed size={21} strokeWidth={1.9} color={CARD_ACCENT} />,
+      icon: <WorkoutDayIcon id="upper" size={23} />,
     },
     {
       id: "lower",
@@ -295,7 +241,7 @@ export const GymWorkoutPathScreen: React.FC<GymWorkoutPathScreenProps> = ({
       arrowColor: CARD_ACCENT,
       iconBg: CARD_ACCENT_BACKGROUND,
       iconBorder: CARD_ACCENT_BORDER,
-      icon: <Footprints size={21} strokeWidth={1.9} color={CARD_ACCENT} />,
+      icon: <WorkoutDayIcon id="lower" size={23} />,
     },
     {
       id: "fullbody",
@@ -307,7 +253,7 @@ export const GymWorkoutPathScreen: React.FC<GymWorkoutPathScreenProps> = ({
       arrowColor: CARD_ACCENT,
       iconBg: CARD_ACCENT_BACKGROUND,
       iconBorder: CARD_ACCENT_BORDER,
-      icon: <PersonStanding size={21} strokeWidth={1.9} color={CARD_ACCENT} />,
+      icon: <WorkoutDayIcon id="fullbody" size={23} />,
     },
     {
       id: "library",
@@ -319,7 +265,7 @@ export const GymWorkoutPathScreen: React.FC<GymWorkoutPathScreenProps> = ({
       arrowColor: CARD_ACCENT,
       iconBg: CARD_ACCENT_BACKGROUND,
       iconBorder: CARD_ACCENT_BORDER,
-      icon: <LibraryBig size={21} strokeWidth={1.9} color={CARD_ACCENT} />,
+      icon: <WorkoutDayIcon id="library" size={23} />,
     },
   ];
 

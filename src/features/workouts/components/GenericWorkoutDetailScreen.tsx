@@ -1,4 +1,5 @@
 import { CustomHeader } from "@/shared/components/navigation/CustomHeader";
+import { WorkoutDayIcon } from "./WorkoutDayIcon";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   regenerateWorkout,
@@ -297,7 +298,6 @@ export const GenericWorkoutDetailScreen: React.FC<
           >
             {WORKOUT_SPLIT_TABS.map((tab) => {
               const isActive = tab.id === selectedTabId;
-              const TabIcon = tab.Icon;
               return (
                 <TouchableOpacity
                   key={tab.id}
@@ -311,8 +311,9 @@ export const GenericWorkoutDetailScreen: React.FC<
                   accessibilityState={{ selected: isActive }}
                   accessibilityLabel={tab.label}
                 >
-                  <TabIcon
-                    size={12}
+                  <WorkoutDayIcon
+                    id={tab.id}
+                    size={15}
                     color={isActive ? ACCENT : "#64748B"}
                     strokeWidth={2.4}
                   />
