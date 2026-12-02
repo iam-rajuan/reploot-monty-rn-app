@@ -1,4 +1,4 @@
-import { MUSCLE_GROUPS, type MuscleGroupId } from "./muscleGroups";
+import type { MuscleGroupId } from "./muscleGroups";
 
 export type Equipment =
   | "bodyweight"
@@ -444,16 +444,3 @@ export const MUSCLE_EXERCISES: Record<MuscleGroupId, MuscleExercise[]> = Object.
   ]),
 ) as Record<MuscleGroupId, MuscleExercise[]>;
 
-/** Every exercise once per muscle, for search. */
-export const ALL_MUSCLE_EXERCISES: MuscleExercise[] = Object.values(MUSCLE_EXERCISES).flat();
-
-export const searchExercises = (query: string): MuscleExercise[] => {
-  const q = query.trim().toLowerCase();
-  if (!q) return [];
-  return ALL_MUSCLE_EXERCISES.filter(
-    (ex) =>
-      ex.name.toLowerCase().includes(q) ||
-      MUSCLE_GROUPS[ex.muscle].name.toLowerCase().includes(q) ||
-      EQUIPMENT_LABEL[ex.equipment].toLowerCase().includes(q),
-  ).slice(0, 60);
-};
