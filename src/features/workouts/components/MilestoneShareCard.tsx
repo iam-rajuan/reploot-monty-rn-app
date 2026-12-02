@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+import { Image, ImageSource } from "expo-image";
 import { Clock, Flame, Sparkles, Target } from "lucide-react-native";
 import React, { forwardRef } from "react";
 import { StyleSheet, View } from "react-native";
@@ -24,15 +24,23 @@ export interface MilestoneShareCardProps {
   headline?: string;
   stats: { time: string; calories: string; xp: string; accuracy: string };
   periodLabel?: string;
+  /** Line under the total, e.g. "Alex · 4h 20m of training". */
+  caption?: string;
+  /** Athlete photo shown in the medal ring (falls back to the sample avatar). */
+  avatarUrl?: string;
 }
+
+const defaultAvatar = require("../../../../assets/avatar/sample-athlete-profile.png");
 
 /** Medal box: ring diameter + breathing room. */
 const MEDAL = 104;
 const RING_R = 44;
+/** Photo inside the ring. */
+const AVATAR = 78;
 /** Glow canvas, larger than the box and centred on it. */
 const GLOW = 150;
 
-/** 4:5 achievement poster: 3D trophy, big total and the period's stats. */
+/** 4:5 period poster: athlete photo, the period's workout total and its stats. */
 export const MilestoneShareCard = forwardRef<View, MilestoneShareCardProps>(
   (
     {
@@ -43,10 +51,13 @@ export const MilestoneShareCard = forwardRef<View, MilestoneShareCardProps>(
       headline = "MILESTONE UNLOCKED",
       stats,
       periodLabel = "THIS MONTH",
+      caption = "Completed and counting.",
+      avatarUrl,
     },
     ref,
   ) => {
     const t = SHARE_CARD_THEMES[theme];
+    const avatarSource: ImageSource | number = avatarUrl ? { uri: avatarUrl } : defaultAvatar;
     const items = [
       { key: "time", Icon: Clock, value: stats.time, label: "TIME" },
       { key: "kcal", Icon: Flame, value: stats.calories, label: "KCAL" },
@@ -80,11 +91,9 @@ export const MilestoneShareCard = forwardRef<View, MilestoneShareCardProps>(
                 strokeWidth={2}
               />
             </Svg>
-            <Image
-              source={require("../../../../assets/badges/trophy.png")}
-              style={styles.trophy}
-              contentFit="contain"
-            />
+            <View style={[styles.avatarFrame, { borderColor: t.accentSoft }]}>
+              <Image source={avatarSource} style={styles.avatar} contentFit="cover" />
+            </View>
           </View>
 
           <View style={styles.kickerRow}>
@@ -95,7 +104,9 @@ export const MilestoneShareCard = forwardRef<View, MilestoneShareCardProps>(
             <Text style={styles.total}>{total}</Text>
             <Text style={[styles.unit, { color: t.accentSoft }]}>{unit}</Text>
           </View>
-          <Text style={styles.caption}>Completed and counting.</Text>
+          <Text style={styles.caption} numberOfLines={1}>
+            {caption}
+          </Text>
         </View>
 
         <View style={styles.strip}>
@@ -137,9 +148,19 @@ const styles = StyleSheet.create({
     top: (MEDAL - GLOW) / 2,
     left: (MEDAL - GLOW) / 2,
   },
-  trophy: {
-    width: 62,
-    height: 62,
+  avatarFrame: {
+    width: AVATAR + 6,
+    height: AVATAR + 6,
+    borderRadius: (AVATAR + 6) / 2,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#0D141E",
+  },
+  avatar: {
+    width: AVATAR,
+    height: AVATAR,
+    borderRadius: AVATAR / 2,
   },
   kickerRow: {
     flexDirection: "row",

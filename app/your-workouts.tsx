@@ -6,13 +6,13 @@ import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import {
   BarChart2,
+  CalendarDays,
   Clock,
   Dumbbell,
   Flame,
   Share2,
   Sparkles,
   Target,
-  Trophy,
   Zap,
 } from "lucide-react-native";
 import React, { useState } from "react";
@@ -40,6 +40,7 @@ import {
   SHARE_CARD_WIDTH,
 } from "@/features/workouts/components/WorkoutShareCard";
 import { ShareImageSheet } from "@/features/workouts/components/ShareImageSheet";
+import { useAppSelector } from "@/store/hooks";
 
 // One accent for the whole page.
 const ACCENT = "#38BDF8";
@@ -66,6 +67,61 @@ interface StatItemData {
   iconBg: string;
 }
 
+const fmtDay = (d: Date) =>
+  d.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toUpperCase();
+
+/** Names, dates and share copy for the record card of each period. */
+function getPeriodRecord(tab: TabType, now = new Date()) {
+  if (tab === "TODAY") {
+    const date = now
+      .toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+      .toUpperCase();
+    return {
+      title: "TODAY'S WORKOUT",
+      headline: "TODAY'S WORKOUT",
+      dateLabel: date,
+      stripLabel: `TODAY · ${fmtDay(now)}`,
+      shareLabel: "Share today's workout",
+      sheetTitle: "Today's workout card",
+      filename: "reploot-today-workout",
+      shareText: (n: number, time: string) =>
+        `💪 ${n} workout${n === 1 ? "" : "s"} done today (${time}) on REPLOOT! #REPLOOT`,
+    };
+  }
+  if (tab === "WEEK") {
+    // Monday to Sunday of the current week.
+    const start = new Date(now);
+    start.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    const range = `${fmtDay(start)} – ${fmtDay(end)}`;
+    return {
+      title: "THIS WEEK'S WORKOUTS",
+      headline: "WEEKLY RECORD",
+      dateLabel: range,
+      stripLabel: `THIS WEEK · ${range}`,
+      shareLabel: "Share weekly record",
+      sheetTitle: "Weekly record card",
+      filename: "reploot-weekly-record",
+      shareText: (n: number, time: string) =>
+        `🔥 ${n} workouts this week (${time}) on REPLOOT! #REPLOOT`,
+    };
+  }
+  const month = now.toLocaleDateString("en-US", { month: "long", year: "numeric" }).toUpperCase();
+  const monthName = now.toLocaleDateString("en-US", { month: "long" });
+  return {
+    title: "THIS MONTH'S WORKOUTS",
+    headline: "MONTHLY RECORD",
+    dateLabel: month,
+    stripLabel: `THIS MONTH · ${month}`,
+    shareLabel: "Share monthly record",
+    sheetTitle: "Monthly record card",
+    filename: "reploot-monthly-record",
+    shareText: (n: number, time: string) =>
+      `🏆 ${n} workouts in ${monthName} (${time}) on REPLOOT! #REPLOOT`,
+  };
+}
+
 export default function YourWorkoutsScreen() {
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<TabType>("TODAY");
@@ -83,13 +139,10 @@ export default function YourWorkoutsScreen() {
     setActiveTab(tab);
   };
 
-  // Share Achievement opens a designed milestone image (same sheet as the workout summary).
+  // The record card + share image follow the selected period.
   const [shareOpen, setShareOpen] = useState(false);
-  const totalWorkouts = 127;
-  const shareText = `🔥 ${totalWorkouts} workouts done on REPLOOT — and counting! #REPLOOT`;
-  const shareDate = new Date()
-    .toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-    .toUpperCase();
+  const user = useAppSelector((state) => state.auth.user);
+  const firstName = (user?.fullName || "Athlete").trim().split(/\s+/)[0];
 
   const handleShare = () => {
     triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
@@ -252,6 +305,18 @@ export default function YourWorkoutsScreen() {
   const periodLabel =
     activeTab === "TODAY" ? "TODAY" : activeTab === "WEEK" ? "THIS WEEK" : "THIS MONTH";
 
+  const record = getPeriodRecord(activeTab);
+  const periodWorkouts = parseInt(statById("workouts").replace(/[^0-9]/g, ""), 10) || 0;
+  const recordUnit = periodWorkouts === 1 ? "WORKOUT" : "WORKOUTS";
+  const recordCaption = `${firstName} · ${statById("time")} of training`;
+  const shareText = record.shareText(periodWorkouts, statById("time"));
+  const recordStats = {
+    time: statById("time"),
+    calories: statById("calories"),
+    xp: statById("earned").replace(/\s*XP$/i, ""),
+    accuracy: statById("accuracy"),
+  };
+
   return (
     <View style={styles.screen}>
       <ScreenBackground />
@@ -383,9 +448,9 @@ export default function YourWorkoutsScreen() {
           />
           <View style={styles.milestoneLabelRow}>
             <View style={styles.cardIconChip}>
-              <Trophy size={14} color={ACCENT} strokeWidth={2.4} />
+              <CalendarDays size={14} color={ACCENT} strokeWidth={2.4} />
             </View>
-            <Text style={styles.milestoneLabel}>ALL-TIME RECORD</Text>
+            <Text style={styles.milestoneLabel}>{record.title}</Text>
           </View>
 
           {/* Live preview of the exact image that gets shared */}
@@ -393,7 +458,7 @@ export default function YourWorkoutsScreen() {
             activeOpacity={0.9}
             onPress={handleShare}
             accessibilityRole="button"
-            accessibilityLabel={`Milestone card: ${totalWorkouts} workouts. Tap to share.`}
+            accessibilityLabel={`${record.title}: ${periodWorkouts} workouts. Tap to share.`}
             style={{
               width: PREVIEW_WIDTH,
               height: SHARE_CARD_HEIGHT * PREVIEW_SCALE,
@@ -410,15 +475,14 @@ export default function YourWorkoutsScreen() {
               }}
             >
               <MilestoneShareCard
-                dateLabel={shareDate}
-                total={totalWorkouts}
-                periodLabel={periodLabel}
-                stats={{
-                  time: statById("time"),
-                  calories: statById("calories"),
-                  xp: statById("earned").replace(/\s*XP$/i, ""),
-                  accuracy: statById("accuracy"),
-                }}
+                dateLabel={record.dateLabel}
+                headline={record.headline}
+                total={periodWorkouts}
+                unit={recordUnit}
+                caption={recordCaption}
+                periodLabel={record.stripLabel}
+                stats={recordStats}
+                avatarUrl={user?.avatarUrl}
               />
             </View>
           </TouchableOpacity>
@@ -428,7 +492,7 @@ export default function YourWorkoutsScreen() {
             style={styles.primaryBtn}
             onPress={handleShare}
             accessibilityRole="button"
-            accessibilityLabel="Share achievement"
+            accessibilityLabel={record.shareLabel}
           >
             <LinearGradient
               colors={BUTTON_GRADIENT}
@@ -446,7 +510,7 @@ export default function YourWorkoutsScreen() {
             <View>
               <Share2 color="#FFFFFF" size={15} strokeWidth={2.4} />
             </View>
-            <Text style={styles.primaryBtnText}>SHARE ACHIEVEMENT</Text>
+            <Text style={styles.primaryBtnText}>{record.shareLabel.toUpperCase()}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -454,22 +518,21 @@ export default function YourWorkoutsScreen() {
       <ShareImageSheet
         visible={shareOpen}
         onClose={() => setShareOpen(false)}
-        title="Your milestone card"
+        title={record.sheetTitle}
         shareText={shareText}
-        filename="reploot-milestone"
+        filename={record.filename}
         renderCard={(ref, theme) => (
           <MilestoneShareCard
             ref={ref}
             theme={theme}
-            dateLabel={shareDate}
-            total={totalWorkouts}
-            periodLabel={periodLabel}
-            stats={{
-              time: statById("time"),
-              calories: statById("calories"),
-              xp: statById("earned").replace(/\s*XP$/i, ""),
-              accuracy: statById("accuracy"),
-            }}
+            dateLabel={record.dateLabel}
+            headline={record.headline}
+            total={periodWorkouts}
+            unit={recordUnit}
+            caption={recordCaption}
+            periodLabel={record.stripLabel}
+            stats={recordStats}
+            avatarUrl={user?.avatarUrl}
           />
         )}
       />
