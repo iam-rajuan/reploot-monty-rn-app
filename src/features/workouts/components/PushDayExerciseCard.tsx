@@ -731,6 +731,9 @@ export const PushDayExerciseList: React.FC<PushDayExerciseListProps> = ({
       maxToRenderPerBatch={4}
       updateCellsBatchingPeriod={40}
       windowSize={9}
+      // Bound the list to the screen; without this the wrapper grows to its
+      // content height and the last cards end up below the screen edge.
+      containerStyle={styles.listContainer}
       contentContainerStyle={[styles.exerciseList, style]}
       ItemSeparatorComponent={ExerciseSeparator}
       ListHeaderComponent={header}
@@ -749,6 +752,9 @@ export const WorkoutExerciseList = PushDayExerciseList;
 const styles = StyleSheet.create({
   exerciseList: {
     width: "100%",
+  },
+  listContainer: {
+    flex: 1,
   },
   listHeader: {
     position: "relative",

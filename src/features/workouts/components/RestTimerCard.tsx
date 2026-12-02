@@ -183,7 +183,9 @@ export const RestTimerCard: React.FC<RestTimerCardProps> = ({ defaultSeconds, ex
 
   const isLive = status === "running" || status === "paused";
   const isDone = status === "done";
-  const progress = isDone ? 1 : isLive ? remaining / Math.max(1, target) : 1;
+  // Counts UP: elapsed rest goes 0:00 → target; the line fills as you rest.
+  const elapsed = isDone ? target : Math.max(0, Math.min(target, target - remaining));
+  const progress = isLive || isDone ? elapsed / Math.max(1, target) : 0;
 
   const statusChip = {
     idle: { label: "READY", color: ACCENT_SOFT, bg: "rgba(56,189,248,0.10)", border: "rgba(56,189,248,0.25)" },
@@ -248,9 +250,9 @@ export const RestTimerCard: React.FC<RestTimerCardProps> = ({ defaultSeconds, ex
               <>
                 <Text
                   style={[styles.time, isDone && { color: TEAL }, status === "paused" && { color: WARM }]}
-                  accessibilityLabel={`${remaining} seconds left`}
+                  accessibilityLabel={`${elapsed} of ${target} seconds rested`}
                 >
-                  {fmt(remaining)}
+                  {fmt(elapsed)}
                 </Text>
                 <Text style={styles.timeCaption}>{isDone ? "TIME FOR NEXT SET" : `OF ${fmt(target)}`}</Text>
               </>
@@ -300,7 +302,7 @@ export const RestTimerCard: React.FC<RestTimerCardProps> = ({ defaultSeconds, ex
             end={{ x: 1, y: 0 }}
             style={[
               styles.trackFill,
-              { width: `${Math.max(0, Math.min(1, progress)) * 100}%`, opacity: status === "idle" ? 0.35 : 1 },
+              { width: `${Math.max(0, Math.min(1, progress)) * 100}%`, opacity: 1 },
             ]}
           />
         </View>
