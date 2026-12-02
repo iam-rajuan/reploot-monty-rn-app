@@ -197,13 +197,40 @@ export const EXERCISE_DETAILS_DATABASE: Record<string, ExerciseDetailConfig> = {
   },
 };
 
+/** Optional facts about an exercise that is not in the database (e.g. from the muscle map). */
+export interface ExerciseDetailHints {
+  muscle?: string;
+  equipment?: string;
+  /** 1 = beginner, 2 = intermediate, 3 = advanced. */
+  level?: number;
+  /** Prescription such as "4 × 8". */
+  prescription?: string;
+}
+
+const LEVEL_SHORT: Record<number, string> = { 1: "Beg.", 2: "Intm.", 3: "Adv." };
+
+/** "4 × 8" → 4 sets of 8 reps (bodyweight and band moves start at 0 kg). */
+const setsFromPrescription = (
+  prescription: string | undefined,
+  equipment: string | undefined,
+): SetDetailItem[] | null => {
+  const match = prescription?.match(/^(\d+)\s*[×x]\s*(\d+)$/);
+  if (!match) return null;
+  const count = Math.min(parseInt(match[1], 10), 6);
+  const reps = parseInt(match[2], 10);
+  const weightKg = !equipment || /bodyweight|band/i.test(equipment) ? 0 : 20;
+  return Array.from({ length: count }, (_, i) => ({ setNumber: i + 1, reps, weightKg }));
+};
+
 export const getExerciseDetailById = (
   exerciseId: string,
   fallbackTitle?: string,
-  fallbackImage?: any
+  fallbackImage?: any,
+  hints: ExerciseDetailHints = {}
 ): ExerciseDetailConfig => {
   const existing = EXERCISE_DETAILS_DATABASE[exerciseId];
   if (existing) return existing;
+  const hintedSets = setsFromPrescription(hints.prescription, hints.equipment);
 
   const cleanTitle = (fallbackTitle || exerciseId)
     .replace(/\n/g, " ")
@@ -220,15 +247,17 @@ export const getExerciseDetailById = (
     demoTag: "WATCH DEMO",
     demoTitle: cleanTitle,
     demoSubtitle: "GEN-Z ATHLETIC DEMO",
-    targetAreasTitle: "Primary Muscle Targets",
-    targetPrimary: "TARGET MUSCLES",
-    targetTags: ["AGONIST", "STABILIZER"],
-    equipment: "Gym Gear",
-    difficulty: "Intm.",
+    targetAreasTitle: hints.muscle ?? "Primary Muscle Targets",
+    targetPrimary: hints.muscle ? hints.muscle.toUpperCase() : "TARGET MUSCLES",
+    targetTags: hints.muscle
+      ? [hints.muscle.toUpperCase(), "STABILIZER"]
+      : ["AGONIST", "STABILIZER"],
+    equipment: hints.equipment ?? "Gym Gear",
+    difficulty: (hints.level && LEVEL_SHORT[hints.level]) || "Intm.",
     calories: "110 kcal",
-    defaultSetsCount: 4,
+    defaultSetsCount: hintedSets?.length ?? 4,
     defaultRestSec: 75,
-    sets: [
+    sets: hintedSets ?? [
       { setNumber: 1, reps: 8, weightKg: 40 },
       { setNumber: 2, reps: 8, weightKg: 45 },
       { setNumber: 3, reps: 6, weightKg: 50 },

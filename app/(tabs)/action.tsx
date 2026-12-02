@@ -1,6 +1,5 @@
-import { GymWorkoutPathScreen } from "@/features/workouts";
+import { MuscleMapScreen } from "@/features/workouts/muscle-map";
 
 export default function ActionTabRoute() {
-  return <GymWorkoutPathScreen />;
+  return <MuscleMapScreen />;
 }
-

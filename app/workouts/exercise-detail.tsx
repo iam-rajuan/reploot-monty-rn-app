@@ -9,12 +9,21 @@ export default function ExerciseDetailsRoute() {
     id?: string;
     title?: string;
     pathId?: string;
+    muscle?: string;
+    equipment?: string;
+    level?: string;
+    rx?: string;
   }>();
 
   const exerciseId = (params.id as string) || "bench-press";
   const exerciseTitle = params.title as string | undefined;
 
-  const exerciseData = getExerciseDetailById(exerciseId, exerciseTitle);
+  const exerciseData = getExerciseDetailById(exerciseId, exerciseTitle, undefined, {
+    muscle: params.muscle,
+    equipment: params.equipment,
+    level: params.level ? Number(params.level) : undefined,
+    prescription: params.rx,
+  });
 
   return (
     <ExerciseDetailScreen
