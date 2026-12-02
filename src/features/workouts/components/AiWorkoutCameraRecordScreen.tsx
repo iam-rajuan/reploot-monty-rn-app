@@ -9,8 +9,8 @@ import {
   RefreshCw,
   ShieldCheck,
 } from "lucide-react-native";
-import React, { useEffect, useState } from "react";
-import { Platform, StyleSheet, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Platform, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/shared/components/typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WorkoutExerciseItem } from "../data/workoutPathDetailData";
@@ -25,6 +25,29 @@ const formatClock = (total: number) => {
   const m = Math.floor(total / 60);
   const sec = total % 60;
   return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+};
+
+/** Current exercise's dash: fills to reps done / target reps, animating each rep. */
+const ActiveStepFill: React.FC<{ progress: number }> = ({ progress }) => {
+  const anim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(anim, {
+      toValue: Math.max(0, Math.min(1, progress)),
+      duration: 450,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [anim, progress]);
+
+  return (
+    <Animated.View
+      style={[
+        styles.exerciseStepFill,
+        { width: anim.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) },
+      ]}
+    />
+  );
 };
 
 export interface AiWorkoutCameraRecordScreenProps {
@@ -191,12 +214,12 @@ export const AiWorkoutCameraRecordScreen: React.FC<
             {Array.from({ length: totalExercises }, (_, i) => (
               <View
                 key={i}
-                style={[
-                  styles.exerciseStep,
-                  i < exerciseIndex && styles.exerciseStepDone,
-                  i === exerciseIndex && styles.exerciseStepActive,
-                ]}
-              />
+                style={[styles.exerciseStep, i < exerciseIndex && styles.exerciseStepDone]}
+              >
+                {i === exerciseIndex ? (
+                  <ActiveStepFill progress={reps / Math.max(1, targetReps)} />
+                ) : null}
+              </View>
             ))}
           </View>
         </View>
@@ -407,11 +430,14 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 2,
     backgroundColor: "rgba(148,163,184,0.22)",
+    overflow: "hidden",
   },
   exerciseStepDone: {
     backgroundColor: "rgba(56,189,248,0.55)",
   },
-  exerciseStepActive: {
+  exerciseStepFill: {
+    height: "100%",
+    borderRadius: 2,
     backgroundColor: ACCENT,
   },
 

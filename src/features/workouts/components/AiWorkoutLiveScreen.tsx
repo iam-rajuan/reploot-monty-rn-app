@@ -7,10 +7,8 @@ import {
   ArrowRight,
   Dumbbell,
   Flame,
-  Minus,
   Pause,
   Play,
-  Plus,
   ShieldCheck,
   Timer,
   TrendingUp,
@@ -269,13 +267,6 @@ export const AiWorkoutLiveScreen: React.FC<AiWorkoutLiveScreenProps> = ({
     setIsPaused((prev) => !prev);
   };
 
-  const adjustReps = (delta: number) => {
-    if (Platform.OS !== "web") {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    }
-    setReps((prev) => Math.max(0, Math.min(30, prev + delta)));
-  };
-
   const adjustRestTarget = (delta: number) => {
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -445,35 +436,6 @@ export const AiWorkoutLiveScreen: React.FC<AiWorkoutLiveScreenProps> = ({
               />
             </View>
             <Text style={styles.captionText}>{repsProgress}% of target</Text>
-
-            <View style={styles.adjustRow}>
-              <TouchableOpacity
-                activeOpacity={0.7}
-                style={styles.adjustBtn}
-                onPress={() => adjustReps(-1)}
-                accessibilityRole="button"
-                accessibilityLabel="Decrease rep"
-              >
-                <Minus size={15} color={ACCENT_SOFT} strokeWidth={2.6} />
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.8}
-                style={[styles.adjustBtn, styles.adjustBtnAdd]}
-                onPress={() => adjustReps(1)}
-                accessibilityRole="button"
-                accessibilityLabel="Increase rep"
-              >
-                <LinearGradient
-                  colors={BUTTON_GRADIENT}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={StyleSheet.absoluteFill}
-                />
-                <View>
-                  <Plus size={15} color="#FFFFFF" strokeWidth={2.8} />
-                </View>
-              </TouchableOpacity>
-            </View>
           </View>
 
           <View style={styles.statCard}>
@@ -966,20 +928,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 8,
     marginTop: "auto",
-  },
-  adjustBtn: {
-    flex: 1,
-    height: 38,
-    borderRadius: 12,
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(56,189,248,0.08)",
-    borderWidth: 1,
-    borderColor: "rgba(56,189,248,0.28)",
-  },
-  adjustBtnAdd: {
-    borderWidth: 0,
   },
   chipBtn: {
     flex: 1,
