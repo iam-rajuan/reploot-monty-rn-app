@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { Lock, Mail } from "lucide-react-native";
+import { Lock, Mail, PlayCircle } from "lucide-react-native";
 import { useState } from "react";
 import {
   Pressable,
@@ -86,6 +86,11 @@ export default function SignInRoute() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch {}
     router.push("/sign-up" as any);
+  };
+
+  const handleViewIntro = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    router.push("/(onboarding)" as any);
   };
 
   return (
@@ -221,6 +226,19 @@ export default function SignInRoute() {
             <Text style={styles.loginLink}>Sign Up</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Small link to replay the onboarding / intro pages. */}
+        <TouchableOpacity
+          onPress={handleViewIntro}
+          activeOpacity={0.7}
+          style={styles.introLink}
+          hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
+          accessibilityRole="button"
+          accessibilityLabel="View the app intro"
+        >
+          <PlayCircle size={14} color="#7DD3FC" strokeWidth={2.2} />
+          <Text style={styles.introLinkText}>View intro</Text>
+        </TouchableOpacity>
       </KeyboardAwareScrollView>
     </View>
   );
@@ -391,6 +409,23 @@ const styles = StyleSheet.create({
     color: "#CBD5E1",
     fontSize: 14,
     fontWeight: "400",
+  },
+  introLink: {
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    marginBottom: 16,
+    borderRadius: 999,
+    backgroundColor: "rgba(56,189,248,0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(56,189,248,0.25)",
+  },
+  introLinkText: {
+    ...typography.buttonSmall,
+    color: "#7DD3FC",
   },
   loginLink: {
     color: "#10B981",

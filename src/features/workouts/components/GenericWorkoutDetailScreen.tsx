@@ -27,7 +27,6 @@ import {
 } from "lucide-react-native";
 import React, {
   useCallback,
-  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -84,6 +83,149 @@ const WORKOUT_SPLIT_TABS: Array<{
   { id: "fullbody", label: "FULL BODY", Icon: PersonStanding },
 ];
 
+/* ---------------------------------------------------------------------------
+ * One day's list. Each visited day keeps its own mounted list, so switching
+ * tabs only toggles visibility instead of rebuilding 20 gesture-enabled cards.
+ * It subscribes to *its own* workout only, so other days never re-render.
+ * ------------------------------------------------------------------------ */
+interface WorkoutPaneProps {
+  pathId: string;
+  isActive: boolean;
+  fallbackWorkout?: DynamicWorkoutPathDetail;
+  showFullLibrary: boolean;
+  bottomPadding: number;
+  onExercisePress: (exercise: WorkoutExerciseItem, pathId: string) => void;
+  onReplace: (pathId: string, exerciseId: string) => void;
+  onDelete: (pathId: string, exerciseId: string) => void;
+  onReorder: (pathId: string, orderedIds: string[]) => void;
+}
+
+const selectVisible = (workout: DynamicWorkoutPathDetail, showFullLibrary: boolean) =>
+  showFullLibrary
+    ? workout.exercises
+    : workout.exercises.filter((exercise) => exercise.isAiRecommended !== false).slice(0, 8);
+
+const WorkoutPane = React.memo(function WorkoutPane({
+  pathId,
+  isActive,
+  fallbackWorkout,
+  showFullLibrary,
+  bottomPadding,
+  onExercisePress,
+  onReplace,
+  onDelete,
+  onReorder,
+}: WorkoutPaneProps) {
+  const stored = useAppSelector((state) => state.workout?.workoutsByPath?.[pathId]);
+  const workout: DynamicWorkoutPathDetail =
+    stored || fallbackWorkout || WORKOUT_PATH_DETAILS_MAP[pathId] || WORKOUT_PATH_DETAILS_MAP.push;
+  const completedIds = useAppSelector(
+    (state) => state.workout?.completedExerciseIds ?? EMPTY_IDS,
+  );
+
+  const visibleExercises = useMemo(
+    () => selectVisible(workout, showFullLibrary),
+    [workout, showFullLibrary],
+  );
+  const completedCount = useMemo(
+    () => visibleExercises.filter((exercise) => completedIds.includes(exercise.id)).length,
+    [completedIds, visibleExercises],
+  );
+
+  const handlePress = useCallback(
+    (exercise: WorkoutExerciseItem) => onExercisePress(exercise, pathId),
+    [onExercisePress, pathId],
+  );
+  const handleReplace = useCallback((id: string) => onReplace(pathId, id), [onReplace, pathId]);
+  const handleDelete = useCallback((id: string) => onDelete(pathId, id), [onDelete, pathId]);
+  const handleReorder = useCallback(
+    (ids: string[]) => onReorder(pathId, ids),
+    [onReorder, pathId],
+  );
+
+  const header = useMemo(
+    () => (
+      <>
+        <View style={styles.titleSection}>
+          <Text style={styles.mainTitle} numberOfLines={1} adjustsFontSizeToFit>
+            {workout.title}
+          </Text>
+          <Text style={styles.subtitle}>
+            {visibleExercises.length} exercises · hold a card to reorder
+          </Text>
+        </View>
+
+        <PushDayHeroCard
+          image={workout.heroImage}
+          xpText={workout.xpText}
+          durationText={workout.durationText}
+          caloriesText={workout.caloriesText}
+        />
+
+        {completedCount > 0 ? (
+          <View style={styles.completedHeaderRow}>
+            <View style={styles.completedPill}>
+              <Check size={12} color={ACCENT_SOFT} strokeWidth={3} />
+              <Text style={styles.completedCountText}>
+                {completedCount} OF {visibleExercises.length} COMPLETED
+              </Text>
+            </View>
+          </View>
+        ) : null}
+      </>
+    ),
+    [
+      workout.title,
+      workout.heroImage,
+      workout.xpText,
+      workout.durationText,
+      workout.caloriesText,
+      visibleExercises.length,
+      completedCount,
+    ],
+  );
+
+  const listStyle = useMemo(
+    () => [styles.scrollContent, { paddingBottom: bottomPadding }],
+    [bottomPadding],
+  );
+
+  // Memoised so showing/hiding the pane never re-renders the list itself.
+  const list = useMemo(
+    () => (
+      <PushDayExerciseList
+        exercises={visibleExercises}
+        showRecommendationSections={showFullLibrary}
+        onExercisePress={handlePress}
+        onReplaceExercise={handleReplace}
+        onDeleteExercise={handleDelete}
+        onReorderExercises={handleReorder}
+        style={listStyle}
+        ListHeaderComponent={header}
+      />
+    ),
+    [visibleExercises, showFullLibrary, handlePress, handleReplace, handleDelete, handleReorder, listStyle, header],
+  );
+
+  return (
+    <View
+      style={[StyleSheet.absoluteFill, !isActive && styles.paneHidden]}
+      pointerEvents={isActive ? "auto" : "none"}
+      accessibilityElementsHidden={!isActive}
+      importantForAccessibility={isActive ? "auto" : "no-hide-descendants"}
+    >
+      {list}
+    </View>
+  );
+});
+
+/** Day ids sorted by distance from the active tab, for background pre-warming. */
+const prewarmOrder = (activeId: string) => {
+  const ids = WORKOUT_SPLIT_TABS.map((tab) => tab.id);
+  const start = Math.max(0, ids.indexOf(activeId));
+  return [...ids].sort((a, b) => Math.abs(ids.indexOf(a) - start) - Math.abs(ids.indexOf(b) - start));
+};
+
 export const GenericWorkoutDetailScreen: React.FC<
   GenericWorkoutDetailScreenProps
 > = ({
@@ -104,19 +246,12 @@ export const GenericWorkoutDetailScreen: React.FC<
     source?: string;
   }>();
 
-  // Local override when user taps category tabs
-  const [selectedCategoryOverride, setSelectedCategoryOverride] = useState<
-    string | null
-  >(null);
-
-  // Determine active category from local tab override, props, route params, or Redux state
+  const [selectedOverride, setSelectedOverride] = useState<string | null>(null);
   const reduxSelectedCategory = useAppSelector(
     (state) => state.workout?.selectedWorkoutCategory || "push",
   );
-  // The tab highlights at once; the heavy list for that day renders as a
-  // deferred (interruptible) update so the tap never feels blocked.
-  const selectedTabId = (
-    selectedCategoryOverride ||
+  const activePathId = (
+    selectedOverride ||
     propPathId ||
     params.pathId ||
     params.split ||
@@ -124,51 +259,59 @@ export const GenericWorkoutDetailScreen: React.FC<
     reduxSelectedCategory ||
     "push"
   ).toLowerCase();
-  const activePathId = useDeferredValue(selectedTabId);
-  const isSwitchingTab = activePathId !== selectedTabId;
 
-  // Sync the store after the new day has rendered, not during the tap.
+  const isMission = params.source === "mission";
+  const showFullLibrary = showFullExerciseLibrary || !isMission;
+  const bottomPadding = bottomInset + 180;
+
+  // Days that have a mounted list. The active day is always included.
+  const [mounted, setMounted] = useState<string[]>(() => [activePathId]);
+  const mountedIds = mounted.includes(activePathId) ? mounted : [...mounted, activePathId];
+
+  // Pre-warm the other days in the background, nearest tabs first, one at a
+  // time during idle moments, so even the first tap on a day is instant.
   useEffect(() => {
-    if (selectedCategoryOverride && selectedCategoryOverride === activePathId) {
-      dispatch(setSelectedWorkoutCategory(activePathId));
-    }
-  }, [activePathId, dispatch, selectedCategoryOverride]);
+    const queue = prewarmOrder(activePathId).filter((id) => !mounted.includes(id));
+    if (!queue.length) return;
+    const schedule: (cb: () => void) => number =
+      typeof (globalThis as any).requestIdleCallback === "function"
+        ? (cb) => (globalThis as any).requestIdleCallback(cb, { timeout: 600 })
+        : (cb) => setTimeout(cb, 350) as unknown as number;
+    const cancel: (id: number) => void =
+      typeof (globalThis as any).cancelIdleCallback === "function"
+        ? (id) => (globalThis as any).cancelIdleCallback(id)
+        : (id) => clearTimeout(id as unknown as ReturnType<typeof setTimeout>);
+    // Let the first screen paint before warming anything.
+    const delay = setTimeout(() => {
+      handle = schedule(() => {
+        setMounted((current) =>
+          current.includes(queue[0]) ? current : [...current, queue[0]],
+        );
+      });
+    }, mounted.length === 1 ? 700 : 250);
+    let handle = 0;
+    return () => {
+      clearTimeout(delay);
+      if (handle) cancel(handle);
+    };
+  }, [activePathId, mounted]);
 
-  // Read current workout from shared Redux store (preserves user modifications)
-  const workoutsByPath = useAppSelector(
-    (state) => state.workout?.workoutsByPath || {},
-  );
-  const workout: DynamicWorkoutPathDetail =
-    workoutsByPath[activePathId] ||
-    propWorkout ||
+  // Keep the store's selected category in sync, after the switch has painted.
+  useEffect(() => {
+    if (!selectedOverride) return;
+    const id = setTimeout(() => dispatch(setSelectedWorkoutCategory(selectedOverride)), 0);
+    return () => clearTimeout(id);
+  }, [dispatch, selectedOverride]);
+
+  // Active day data for the dock / toast.
+  const activeStored = useAppSelector((state) => state.workout?.workoutsByPath?.[activePathId]);
+  const activeWorkout: DynamicWorkoutPathDetail =
+    activeStored ||
+    (propWorkout?.id === activePathId ? propWorkout : undefined) ||
     WORKOUT_PATH_DETAILS_MAP[activePathId] ||
     WORKOUT_PATH_DETAILS_MAP.push;
 
-  const completedExerciseIds = useAppSelector(
-    (state) => state.workout?.completedExerciseIds ?? EMPTY_IDS,
-  );
-  const isMission = params.source === "mission";
-  const shouldShowFullLibrary =
-    showFullExerciseLibrary || !isMission;
-  const visibleExercises = useMemo(
-    () =>
-      shouldShowFullLibrary
-        ? workout.exercises
-        : workout.exercises
-            .filter((exercise) => exercise.isAiRecommended !== false)
-            .slice(0, 8),
-    [shouldShowFullLibrary, workout.exercises],
-  );
-  const visibleCompletedCount = useMemo(
-    () =>
-      visibleExercises.filter((exercise) =>
-        completedExerciseIds.includes(exercise.id),
-      ).length,
-    [completedExerciseIds, visibleExercises],
-  );
-
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -176,7 +319,6 @@ export const GenericWorkoutDetailScreen: React.FC<
     },
     [],
   );
-
   const showToast = useCallback((message: string) => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToastMessage(message);
@@ -198,13 +340,13 @@ export const GenericWorkoutDetailScreen: React.FC<
 
   const handleTabChange = useCallback(
     (targetCategory: string) => {
-      if (targetCategory === selectedTabId) return;
+      if (targetCategory === activePathId) return;
       if (Platform.OS !== "web") {
         Haptics.selectionAsync().catch(() => {});
       }
-      setSelectedCategoryOverride(targetCategory);
+      setSelectedOverride(targetCategory);
     },
-    [selectedTabId],
+    [activePathId],
   );
 
   const handleStart = () => {
@@ -219,7 +361,7 @@ export const GenericWorkoutDetailScreen: React.FC<
         pathname: "/workouts/ai-session" as any,
         params: {
           pathId: activePathId,
-          exerciseIds: visibleExercises
+          exerciseIds: selectVisible(activeWorkout, showFullLibrary)
             .slice(0, 8)
             .map((exercise) => exercise.id)
             .join(","),
@@ -228,155 +370,60 @@ export const GenericWorkoutDetailScreen: React.FC<
     }
   };
 
-  const handleExercisePress = (exercise: WorkoutExerciseItem) => {
-    if (Platform.OS !== "web") {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    }
-    if (onSelectExercise) {
-      onSelectExercise(exercise.id);
-    } else {
-      router.push({
-        pathname: "/workouts/exercise-detail" as any,
-        params: {
-          id: exercise.id,
-          title: exercise.title.replace(/\n/g, " "),
-          pathId: activePathId,
-        },
-      });
-    }
-  };
+  // Stable handlers shared by every pane (the pane passes its own pathId).
+  const onSelectExerciseRef = useRef(onSelectExercise);
+  onSelectExerciseRef.current = onSelectExercise;
+  const handleExercisePress = useCallback(
+    (exercise: WorkoutExerciseItem, pathId: string) => {
+      if (Platform.OS !== "web") {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      }
+      if (onSelectExerciseRef.current) {
+        onSelectExerciseRef.current(exercise.id);
+      } else {
+        router.push({
+          pathname: "/workouts/exercise-detail" as any,
+          params: {
+            id: exercise.id,
+            title: exercise.title.replace(/\n/g, " "),
+            pathId,
+          },
+        });
+      }
+    },
+    [router],
+  );
 
-  // 1. DELETE ONE EXERCISE: only that exercise is removed, list updates immediately
-  const handleDeleteExercise = (exerciseId: string) => {
-    dispatch(
-      removeExerciseFromWorkout({
-        pathId: activePathId,
-        exerciseId,
-      }),
-    );
-    showToast("EXERCISE REMOVED FROM ROUTINE");
-  };
+  const handleDeleteExercise = useCallback(
+    (pathId: string, exerciseId: string) => {
+      dispatch(removeExerciseFromWorkout({ pathId, exerciseId }));
+      showToast("EXERCISE REMOVED FROM ROUTINE");
+    },
+    [dispatch, showToast],
+  );
 
-  const handleReorderExercises = (orderedExerciseIds: string[]) => {
-    dispatch(
-      reorderWorkoutExercises({
-        pathId: activePathId,
-        orderedExerciseIds,
-      }),
-    );
-  };
+  const handleReorderExercises = useCallback(
+    (pathId: string, orderedExerciseIds: string[]) => {
+      dispatch(reorderWorkoutExercises({ pathId, orderedExerciseIds }));
+    },
+    [dispatch],
+  );
 
-  // 2. REPLACE ONE EXERCISE: only that exercise changes, picking next appropriate mock exercise
-  const handleReplaceExercise = (exerciseId: string) => {
-    dispatch(
-      replaceExerciseInWorkout({
-        pathId: activePathId,
-        exerciseId,
-      }),
-    );
-    showToast("EXERCISE REPLACED WITH ALTERNATIVE");
-  };
+  const handleReplaceExercise = useCallback(
+    (pathId: string, exerciseId: string) => {
+      dispatch(replaceExerciseInWorkout({ pathId, exerciseId }));
+      showToast("EXERCISE REPLACED WITH ALTERNATIVE");
+    },
+    [dispatch, showToast],
+  );
 
-  // 3. REGENERATE WORKOUT: replaces whole list with another AI recommendation, preserving category
   const handleRegenerate = () => {
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     }
     dispatch(regenerateWorkout({ pathId: activePathId }));
-    showToast(`${workout.title} REGENERATED (AI SET)`);
+    showToast(`${activeWorkout.title} REGENERATED (AI SET)`);
   };
-
-  const workoutListHeader = useMemo(
-    () => (
-      <>
-        {/* Workout Category Selector Pills */}
-        <View style={styles.categoryTabsWrapper}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.categoryTabsScroll}
-          >
-            {WORKOUT_SPLIT_TABS.map((tab) => {
-              const isActive = tab.id === selectedTabId;
-              return (
-                <TouchableOpacity
-                  key={tab.id}
-                  activeOpacity={0.8}
-                  onPress={() => handleTabChange(tab.id)}
-                  style={[
-                    styles.categoryPill,
-                    isActive && styles.categoryPillActive,
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isActive }}
-                  accessibilityLabel={tab.label}
-                >
-                  <WorkoutDayIcon
-                    id={tab.id}
-                    size={15}
-                    color={isActive ? ACCENT : "#64748B"}
-                    strokeWidth={2.4}
-                  />
-                  <Text
-                    style={[
-                      styles.categoryPillText,
-                      isActive && styles.categoryPillTextActive,
-                    ]}
-                  >
-                    {tab.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        </View>
-
-        {/* Title Section matching clean Figma design */}
-        <View
-          style={[styles.titleSection, isSwitchingTab && styles.switching]}
-        >
-          <Text style={styles.mainTitle} numberOfLines={1} adjustsFontSizeToFit>
-            {workout.title}
-          </Text>
-          <Text style={styles.subtitle}>
-            {visibleExercises.length} exercises · hold a card to reorder
-          </Text>
-        </View>
-
-        {/* Hero Card with Stats */}
-        <PushDayHeroCard
-          image={workout.heroImage}
-          xpText={workout.xpText}
-          durationText={workout.durationText}
-          caloriesText={workout.caloriesText}
-        />
-
-        {/* Completion Progress Pill (only shown when user has checked off exercises) */}
-        {visibleCompletedCount > 0 ? (
-          <View style={styles.completedHeaderRow}>
-            <View style={styles.completedPill}>
-              <Check size={12} color={ACCENT_SOFT} strokeWidth={3} />
-              <Text style={styles.completedCountText}>
-                {visibleCompletedCount} OF {visibleExercises.length} COMPLETED
-              </Text>
-            </View>
-          </View>
-        ) : null}
-      </>
-    ),
-    [
-      selectedTabId,
-      isSwitchingTab,
-      handleTabChange,
-      workout.title,
-      workout.heroImage,
-      workout.xpText,
-      workout.durationText,
-      workout.caloriesText,
-      visibleCompletedCount,
-      visibleExercises.length,
-    ],
-  );
 
   return (
     <View style={styles.screen}>
@@ -389,21 +436,58 @@ export const GenericWorkoutDetailScreen: React.FC<
         onPressBack={handleBack}
       />
 
-      <PushDayExerciseList
-        exercises={visibleExercises}
-        showRecommendationSections={shouldShowFullLibrary}
-        onExercisePress={handleExercisePress}
-        onReplaceExercise={handleReplaceExercise}
-        onDeleteExercise={handleDeleteExercise}
-        onReorderExercises={handleReorderExercises}
-        style={[
-          styles.scrollContent,
-          {
-            paddingBottom: bottomInset + 180,
-          },
-        ]}
-        ListHeaderComponent={workoutListHeader}
-      />
+      {/* Day tabs: fixed above the lists so switching never rebuilds them */}
+      <View style={styles.categoryTabsWrapper}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.categoryTabsScroll}
+        >
+          {WORKOUT_SPLIT_TABS.map((tab) => {
+            const isActive = tab.id === activePathId;
+            return (
+              <TouchableOpacity
+                key={tab.id}
+                activeOpacity={0.8}
+                onPress={() => handleTabChange(tab.id)}
+                style={[styles.categoryPill, isActive && styles.categoryPillActive]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={tab.label}
+              >
+                <WorkoutDayIcon
+                  id={tab.id}
+                  size={15}
+                  color={isActive ? ACCENT : "#64748B"}
+                  strokeWidth={2.4}
+                />
+                <Text
+                  style={[styles.categoryPillText, isActive && styles.categoryPillTextActive]}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      <View style={styles.panes}>
+        {mountedIds.map((id) => (
+          <WorkoutPane
+            key={id}
+            pathId={id}
+            isActive={id === activePathId}
+            fallbackWorkout={propWorkout?.id === id ? propWorkout : undefined}
+            showFullLibrary={showFullLibrary}
+            bottomPadding={bottomPadding}
+            onExercisePress={handleExercisePress}
+            onReplace={handleReplaceExercise}
+            onDelete={handleDeleteExercise}
+            onReorder={handleReorderExercises}
+          />
+        ))}
+      </View>
 
       {/* Floating HUD Feedback Toast */}
       {toastMessage ? (
@@ -489,8 +573,14 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   categoryTabsWrapper: {
-    marginBottom: 18,
-    marginHorizontal: -20,
+    paddingTop: 2,
+    paddingBottom: 6,
+  },
+  panes: {
+    flex: 1,
+  },
+  paneHidden: {
+    display: "none",
   },
   categoryTabsScroll: {
     flexDirection: "row",
