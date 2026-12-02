@@ -1381,6 +1381,155 @@ export const REPLACEMENT_EXERCISES_POOL: Record<string, WorkoutExerciseItem[]> =
   ],
 };
 
+// ============================================================================
+// BACK, ARM & SHOULDER DAYS
+// Defined here (before the library builder runs) so they get the same
+// 8 AI picks + regular library, regenerate variations and replacement pool.
+// ============================================================================
+const ex = (
+  id: string,
+  title: string,
+  sets: number,
+  reps: string,
+  targetMuscle: string,
+  image: ImageSource | number | string,
+): WorkoutExerciseItem => ({
+  id,
+  title,
+  subtitle: `${sets} Sets × ${reps} Reps`,
+  targetMuscle,
+  sets,
+  reps,
+  image,
+});
+
+const PLD2 = require("../../../../assets/pullDay/pld2.png");
+const PLD3 = require("../../../../assets/pullDay/pld3.png");
+const PLD4 = require("../../../../assets/pullDay/pld4.png");
+const PLD5 = require("../../../../assets/pullDay/pld5.png");
+const PLD6 = require("../../../../assets/pullDay/pld6.png");
+const PD2 = require("../../../../assets/pushDay/pd2.png");
+const PD3 = require("../../../../assets/pushDay/pd3.png");
+const PD4 = require("../../../../assets/pushDay/pd4.png");
+const WLD1 = require("../../../../assets/workoutLibraryDetails/wld1.png");
+const WLD2 = require("../../../../assets/workoutLibraryDetails/wld2.png");
+const WLD3 = require("../../../../assets/workoutLibraryDetails/wld3.png");
+const WLD4 = require("../../../../assets/workoutLibraryDetails/wld4.png");
+
+const BACK_EXERCISES = [
+  ex("back-deadlift", "BARBELL\nDEADLIFT", 4, "5", "Erector Spinae & Lats", PLD2),
+  ex("back-weighted-pullups", "WEIGHTED\nPULL-UPS", 4, "6-8", "Latissimus Dorsi", PLD3),
+  ex("back-bentover-row", "BENT-OVER\nBARBELL ROW", 4, "8-10", "Mid Back", PLD4),
+  ex("back-wide-pulldown", "LAT PULLDOWN\n(WIDE GRIP)", 3, "10-12", "Upper Lats", PLD5),
+  ex("back-seated-row", "SEATED CABLE\nROW", 3, "10-12", "Rhomboids", PLD6),
+  ex("back-tbar-row", "CHEST-SUPPORTED\nT-BAR ROW", 3, "8-10", "Mid Traps", PLD2),
+  ex("back-single-arm-row", "SINGLE-ARM\nDUMBBELL ROW", 3, "10", "Lats", PLD3),
+  ex("back-extensions", "BACK\nEXTENSIONS", 3, "12-15", "Lower Back", PLD4),
+];
+const BACK_ALTERNATES = [
+  ex("back-straight-arm-pulldown", "STRAIGHT-ARM\nPULLDOWN", 3, "12-15", "Lats & Serratus", PLD5),
+  ex("back-meadows-row", "MEADOWS\nROW", 3, "10", "Lats", PLD6),
+  ex("back-rack-pulls", "RACK\nPULLS", 4, "5-6", "Upper Back & Traps", PLD2),
+  ex("back-inverted-row", "INVERTED\nROWS", 3, "10-12", "Mid Back", PLD3),
+];
+
+const ARMS_EXERCISES = [
+  ex("arms-barbell-curl", "BARBELL\nBICEP CURL", 4, "8-10", "Biceps", PD2),
+  ex("arms-close-grip-bench", "CLOSE-GRIP\nBENCH PRESS", 4, "6-8", "Triceps", PD4),
+  ex("arms-incline-curl", "INCLINE\nDUMBBELL CURL", 3, "10-12", "Long Head Biceps", WLD1),
+  ex("arms-rope-pushdown", "TRICEP ROPE\nPUSHDOWN", 3, "12-15", "Lateral Head Triceps", WLD2),
+  ex("arms-hammer-curl", "HAMMER\nCURLS", 3, "10-12", "Brachialis", PD3),
+  ex("arms-overhead-extension", "OVERHEAD TRICEP\nEXTENSION", 3, "10-12", "Long Head Triceps", WLD3),
+  ex("arms-preacher-curl", "PREACHER CURL\n(EZ BAR)", 3, "10", "Short Head Biceps", PD2),
+  ex("arms-bench-dips", "BENCH\nDIPS", 3, "12-15", "Triceps", WLD4),
+];
+const ARMS_ALTERNATES = [
+  ex("arms-cable-curl", "CABLE\nCURLS", 3, "12-15", "Biceps", WLD1),
+  ex("arms-skull-crushers", "LYING SKULL\nCRUSHERS", 3, "10-12", "Triceps", WLD3),
+  ex("arms-concentration-curl", "CONCENTRATION\nCURL", 3, "10", "Biceps Peak", PD3),
+  ex("arms-diamond-pushups", "DIAMOND\nPUSH-UPS", 3, "12-15", "Triceps", WLD4),
+];
+
+const SHOULDER_EXERCISES = [
+  ex("sh-ohp", "STANDING BARBELL\nOVERHEAD PRESS", 4, "6-8", "Front Delts", PD3),
+  ex("sh-seated-db-press", "SEATED DUMBBELL\nSHOULDER PRESS", 3, "8-10", "Front & Side Delts", PD4),
+  ex("sh-lateral-raise", "DUMBBELL LATERAL\nRAISES", 4, "12-15", "Side Delts", PD2),
+  ex("sh-cable-lateral", "CABLE LATERAL\nRAISES", 3, "12-15", "Side Delts", WLD2),
+  ex("sh-rear-delt-fly", "REAR DELT\nFLYES", 3, "12-15", "Rear Delts", WLD1),
+  ex("sh-face-pulls", "FACE\nPULLS", 3, "15", "Rear Delts & Rotator Cuff", PLD5),
+  ex("sh-arnold-press", "ARNOLD\nPRESS", 3, "10-12", "Front & Side Delts", PD3),
+  ex("sh-shrugs", "BARBELL\nSHRUGS", 3, "12", "Upper Traps", PLD4),
+];
+const SHOULDER_ALTERNATES = [
+  ex("sh-upright-row", "UPRIGHT\nROW", 3, "10-12", "Side Delts & Traps", PD2),
+  ex("sh-front-plate-raise", "FRONT PLATE\nRAISE", 3, "12", "Front Delts", WLD3),
+  ex("sh-landmine-press", "LANDMINE\nPRESS", 3, "10", "Front Delts", PD4),
+  ex("sh-reverse-pec-deck", "REVERSE\nPEC DECK", 3, "12-15", "Rear Delts", WLD1),
+];
+
+const NEW_DAYS: Array<{
+  id: string;
+  detail: Omit<DynamicWorkoutPathDetail, "exercises">;
+  exercises: WorkoutExerciseItem[];
+  alternates: WorkoutExerciseItem[];
+}> = [
+  {
+    id: "back",
+    detail: {
+      id: "back",
+      title: "BACK DAY",
+      subtitle: "Today's AI-Crafted Routine.",
+      heroImage: require("../../../../assets/pullDay/pld1.png"),
+      xpText: "+500 XP",
+      durationText: "60 MINS",
+      caloriesText: "480 KCAL",
+      category: "Lats, Traps & Lower Back",
+    },
+    exercises: BACK_EXERCISES,
+    alternates: BACK_ALTERNATES,
+  },
+  {
+    id: "arms",
+    detail: {
+      id: "arms",
+      title: "ARM DAY",
+      subtitle: "Today's AI-Crafted Routine.",
+      heroImage: require("../../../../assets/upperBody/upperBodyStrength.png"),
+      xpText: "+450 XP",
+      durationText: "50 MINS",
+      caloriesText: "360 KCAL",
+      category: "Biceps, Triceps & Forearms",
+    },
+    exercises: ARMS_EXERCISES,
+    alternates: ARMS_ALTERNATES,
+  },
+  {
+    id: "shoulders",
+    detail: {
+      id: "shoulders",
+      title: "SHOULDER DAY",
+      subtitle: "Today's AI-Crafted Routine.",
+      heroImage: require("../../../../assets/pushDay/pd1.png"),
+      xpText: "+450 XP",
+      durationText: "55 MINS",
+      caloriesText: "390 KCAL",
+      category: "Front, Side & Rear Delts",
+    },
+    exercises: SHOULDER_EXERCISES,
+    alternates: SHOULDER_ALTERNATES,
+  },
+];
+
+NEW_DAYS.forEach(({ id, detail, exercises, alternates }) => {
+  WORKOUT_PATH_DETAILS_MAP[id] = { ...detail, exercises };
+  // Variation 0 = default picks; variation 1 swaps in the alternates.
+  WORKOUT_VARIATIONS_MAP[id] = [
+    exercises,
+    [...alternates, ...exercises.slice(0, 4)],
+  ];
+  REPLACEMENT_EXERCISES_POOL[id] = alternates;
+});
+
 // Each path presents a complete 20-exercise library: eight AI-selected
 // movements first, followed by twelve relevant regular alternatives. Keeping
 // this derived from the existing variation and swap libraries means every

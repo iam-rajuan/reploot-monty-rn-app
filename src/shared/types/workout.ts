@@ -116,6 +116,10 @@ export interface WorkoutSummary {
 export type WorkoutPathType =
   | "push"
   | "pull"
+  | "chest"
+  | "back"
+  | "arms"
+  | "shoulders"
   | "upper"
   | "lower"
   | "fullbody"

@@ -147,6 +147,33 @@ export const WORKOUT_SPLITS: WorkoutTemplate[] = [
     bgGrad: ["#0284C7", "#38BDF8"],
   },
   {
+    id: "back",
+    name: "Back Day",
+    tag: "BACK",
+    color: "#2DD4BF",
+    bgColor: "rgba(45, 212, 191, 0.22)",
+    borderColor: "#2DD4BF",
+    bgGrad: ["#0F766E", "#2DD4BF"],
+  },
+  {
+    id: "arms",
+    name: "Arm Day",
+    tag: "ARMS",
+    color: "#38BDF8",
+    bgColor: "rgba(56, 189, 248, 0.22)",
+    borderColor: "#38BDF8",
+    bgGrad: ["#0284C7", "#38BDF8"],
+  },
+  {
+    id: "shoulders",
+    name: "Shoulder Day",
+    tag: "SHOULDER",
+    color: "#2DD4BF",
+    bgColor: "rgba(45, 212, 191, 0.22)",
+    borderColor: "#2DD4BF",
+    bgGrad: ["#0F766E", "#2DD4BF"],
+  },
+  {
     id: "upper",
     name: "Upper Body",
     tag: "UPPER",
@@ -301,7 +328,7 @@ function generateInitialCalendar(
 }
 
 // Shortest tag form inside calendar days.
-const SHORT_TAGS: Record<string, string> = { LOWER: "LOW" };
+const SHORT_TAGS: Record<string, string> = { LOWER: "LOW", SHOULDER: "DELTS" };
 
 // Draggable workout chip (tray). Hold to drag onto a day, or tap to select.
 function DraggableSplitChip({
@@ -361,7 +388,7 @@ function DraggableSplitChip({
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
-          minimumFontScale={0.8}
+          minimumFontScale={0.75}
           style={[styles.chipText, isActive && styles.chipTextActive]}
         >
           {split.name}
@@ -2016,8 +2043,8 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 6,
+    gap: 3,
+    paddingHorizontal: 5,
     overflow: "hidden",
     backgroundColor: "rgba(255,255,255,0.03)",
     borderWidth: 1,
@@ -2028,8 +2055,8 @@ const styles = StyleSheet.create({
   },
   chipText: {
     ...typography.caption,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 11,
+    lineHeight: 14,
     fontWeight: "600",
     color: "#E2E8F0",
     flex: 1,

@@ -91,8 +91,9 @@ export const TodaysMissionsCard = () => {
       return;
     }
     dispatch(setSelectedWorkoutCategory(splitId));
-    const isGymRootRoute =
-      splitId === "lower" || splitId === "fullbody" || splitId === "full";
+    // Push / Pull / Chest / Upper have their own routes; every other split
+    // (Lower, Full Body, Back, Arms, Shoulders) opens through /workouts.
+    const isGymRootRoute = !["push", "pull", "chest", "upper"].includes(splitId);
     router.push({
       pathname: (isGymRootRoute
         ? "/workouts"

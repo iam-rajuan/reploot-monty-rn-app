@@ -39,7 +39,16 @@ import { ScreenBackground } from "@/shared/components/layout/ScreenBackground";
 const { width } = Dimensions.get("window");
 
 export type WorkoutPathId =
-  "push" | "pull" | "chest" | "upper" | "lower" | "fullbody" | "library";
+  | "push"
+  | "pull"
+  | "chest"
+  | "back"
+  | "arms"
+  | "shoulders"
+  | "upper"
+  | "lower"
+  | "fullbody"
+  | "library";
 
 interface GymPathCardConfig {
   id: WorkoutPathId;
@@ -64,33 +73,19 @@ const SURFACE_WASH = [
   "rgba(255,255,255,0.02)",
 ] as const;
 
-/** Push-up: side view, straight arms pressing the body up off the floor. */
+/** Bench press: side view — lifter on a bench pressing a plated barbell. */
 const GymPushIcon = () => (
-  <Svg width={23} height={23} viewBox="0 0 24 24" fill="none">
-    {/* Head */}
-    <Circle cx="19" cy="8.4" r="1.8" stroke={CARD_ACCENT} strokeWidth="1.7" />
-    {/* Straight plank body: shoulders to feet */}
-    <Path
-      d="M16.8 10.4 3.4 16.6"
-      stroke={CARD_ACCENT}
-      strokeWidth="1.7"
-      strokeLinecap="round"
-    />
-    {/* Straight arm pushing into the floor */}
-    <Path
-      d="M15.6 11v7"
-      stroke={CARD_ACCENT}
-      strokeWidth="1.7"
-      strokeLinecap="round"
-    />
-    {/* Floor */}
-    <Path
-      d="M2 19.5h20"
-      stroke={CARD_ACCENT}
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      opacity={0.55}
-    />
+  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+    {/* Barbell with plates */}
+    <Path d="M2.5 7.5h15" stroke={CARD_ACCENT} strokeWidth="1.6" strokeLinecap="round" />
+    <Path d="M4.5 5.2v4.6M15.5 5.2v4.6" stroke={CARD_ACCENT} strokeWidth="2.6" strokeLinecap="round" />
+    {/* Arms pressing the bar up */}
+    <Path d="M9.6 14.2V7.5" stroke={CARD_ACCENT} strokeWidth="1.7" strokeLinecap="round" />
+    {/* Head + torso lying on the bench */}
+    <Circle cx="6.4" cy="14" r="1.6" stroke={CARD_ACCENT} strokeWidth="1.6" />
+    <Path d="M8.2 14.4h7.3l2.4 2.6v3" stroke={CARD_ACCENT} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    {/* Bench */}
+    <Path d="M4.5 17h11.5M6.5 17v3M14 17v3" stroke={CARD_ACCENT} strokeWidth="1.6" strokeLinecap="round" opacity={0.6} />
   </Svg>
 );
 
