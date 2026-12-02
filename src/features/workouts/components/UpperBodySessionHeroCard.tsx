@@ -48,7 +48,7 @@ export const UpperBodySessionHeroCard: React.FC<
     <View style={[styles.cardContainer, style]}>
       {/* Background Hero Image */}
       {image && (
-        <Image
+        <Image cachePolicy="memory-disk"
           source={image}
           style={styles.heroImage}
           contentFit="cover"

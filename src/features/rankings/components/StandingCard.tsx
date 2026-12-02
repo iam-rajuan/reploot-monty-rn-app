@@ -79,7 +79,7 @@ export function StandingCard({
               end={{ x: 1, y: 1 }}
               style={styles.avatarRing}
             >
-              <Image source={{ uri: entry.avatarUrl }} style={styles.avatar} />
+              <Image cachePolicy="memory-disk" source={{ uri: entry.avatarUrl }} style={styles.avatar} />
             </LinearGradient>
 
             <View style={styles.identity}>

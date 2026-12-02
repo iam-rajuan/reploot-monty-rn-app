@@ -21,7 +21,7 @@ export const CommunityRankCard = () => {
         <Text style={[styles.cardTitle, { marginLeft: 0 }]}>
           COMMUNITY RANK
         </Text>
-        <Image
+        <Image cachePolicy="memory-disk"
           source={require("../../../../assets/badge.svg")}
           style={{ width: 24, height: 24 }}
           contentFit="contain"

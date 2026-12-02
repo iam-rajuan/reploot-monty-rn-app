@@ -7,7 +7,7 @@ import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/shared/components/typography";
 import { typography } from "@/theme/typography";
 
-const defaultAvatar = require("../../../../assets/avatar/sample-athlete-profile.png");
+const defaultAvatar = require("../../../../assets/avatar/sample-athlete-profile.jpg");
 
 export const EditProfileBanner = ({ onChangePhoto }: { onChangePhoto?: () => void }) => {
   const user = useAppSelector((state) => state.auth.user);
@@ -15,7 +15,7 @@ export const EditProfileBanner = ({ onChangePhoto }: { onChangePhoto?: () => voi
   return (
     <View style={styles.container}>
       <View style={styles.banner}>
-        <Image
+        <Image cachePolicy="memory-disk"
           source={require("../../../../assets/editProfileBg.png")}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
@@ -45,7 +45,7 @@ export const EditProfileBanner = ({ onChangePhoto }: { onChangePhoto?: () => voi
             />
           </View>
           <View style={styles.avatarInner}>
-            <Image
+            <Image cachePolicy="memory-disk"
               source={user?.avatarUrl ? { uri: user.avatarUrl } : defaultAvatar}
               style={styles.avatar}
               contentFit="cover"

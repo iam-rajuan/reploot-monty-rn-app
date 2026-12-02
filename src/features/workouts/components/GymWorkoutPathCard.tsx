@@ -145,7 +145,7 @@ export const GymWorkoutPathCard: React.FC<GymWorkoutPathCardProps> = ({
 
       {/* Icon Container */}
       <View style={styles.iconContainer}>
-        <Image source={icon} style={styles.iconImage} contentFit="contain" />
+        <Image cachePolicy="memory-disk" source={icon} style={styles.iconImage} contentFit="contain" />
       </View>
 
       {/* Text Info */}

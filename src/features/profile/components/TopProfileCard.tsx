@@ -23,7 +23,7 @@ const SURFACE_WASH = [
   "rgba(255,255,255,0.02)",
 ] as const;
 
-const defaultAvatar = require("../../../../assets/avatar/sample-athlete-profile.png");
+const defaultAvatar = require("../../../../assets/avatar/sample-athlete-profile.jpg");
 
 const format = (value: number) => new Intl.NumberFormat().format(value);
 
@@ -94,7 +94,7 @@ export function ProfileCardView({
             style={StyleSheet.absoluteFill}
           />
           <View style={styles.avatarInner}>
-            <Image
+            <Image cachePolicy="memory-disk"
               source={avatarUrl ? { uri: avatarUrl } : defaultAvatar}
               style={styles.avatar}
               contentFit="cover"
@@ -191,7 +191,7 @@ export function ProfileCardView({
                 style={styles.badge}
                 onPress={onPressBadges}
               >
-                <Image
+                <Image cachePolicy="memory-disk"
                   source={badgeIconFor(badge.iconType ?? badge.iconName)}
                   style={styles.badgeIcon}
                   contentFit="contain"

@@ -104,7 +104,7 @@ export function GlobalSearchResults({
             style={[styles.row, r.isCurrentUser && styles.rowYou]}
           >
             {r.isCurrentUser && <View style={styles.edge} />}
-            <Image
+            <Image cachePolicy="memory-disk"
               source={{ uri: r.avatarUrl }}
               style={[styles.avatar, r.isCurrentUser && { borderColor: `${YOU}99` }]}
             />

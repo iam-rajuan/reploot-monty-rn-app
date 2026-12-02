@@ -40,7 +40,7 @@ export const CHEST_WORKOUT_DETAIL_DATA: WorkoutLibraryDetailData = {
   duration: "60 MIN",
   calories: "450 KCAL",
   exerciseCount: "8 EXERCISES",
-  heroImage: require("../../../../assets/workoutLibraryDetails/wld_hero.png"),
+  heroImage: require("../../../../assets/workoutLibraryDetails/wld_hero.jpg"),
   exercises: [
     {
       id: "barbell-bench-press",

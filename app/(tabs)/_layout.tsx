@@ -7,6 +7,8 @@ export default function TabsLayout() {
       tabBar={(props) => <CustomBottomTabBar {...props} />}
       screenOptions={{
         headerShown: false,
+        // Tabs you are not looking at stop re-rendering until you come back.
+        freezeOnBlur: true,
       }}
     >
       <Tabs.Screen

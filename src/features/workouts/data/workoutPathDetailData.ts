@@ -216,7 +216,7 @@ export const WORKOUT_PATH_DETAILS_MAP: Record<string, DynamicWorkoutPathDetail> 
     id: "chest",
     title: "CHEST DAY",
     subtitle: "AI Hypertrophy & Density Protocol.",
-    heroImage: require("../../../../assets/workoutLibraryDetails/wld_hero.png"),
+    heroImage: require("../../../../assets/workoutLibraryDetails/wld_hero.jpg"),
     xpText: "+550 XP",
     durationText: "60 MINS",
     caloriesText: "480 KCAL",

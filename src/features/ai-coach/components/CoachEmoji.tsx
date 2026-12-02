@@ -41,7 +41,7 @@ export const CoachEmoji = ({ size = "sm" }: { size?: CoachEmojiSize }) => {
   }
 
   return (
-    <Image
+    <Image cachePolicy="memory-disk"
       source={MONKEY}
       style={{ width: s.box, height: s.box }}
       contentFit="contain"

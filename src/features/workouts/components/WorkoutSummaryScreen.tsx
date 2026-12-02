@@ -409,7 +409,7 @@ export const WorkoutSummaryScreen: React.FC<WorkoutSummaryScreenProps> = ({
             >
               <View style={styles.exerciseThumbBox}>
                 {item.image ? (
-                  <Image
+                  <Image cachePolicy="memory-disk"
                     source={item.image}
                     style={StyleSheet.absoluteFill}
                     contentFit="cover"

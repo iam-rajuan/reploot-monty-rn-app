@@ -40,7 +40,7 @@ export const AiWorkoutCard = () => {
 
   return (
     <View style={styles.cardContainer}>
-      <Image
+      <Image cachePolicy="memory-disk"
         source={bgAsset}
         style={styles.backgroundImage}
         contentFit="cover"
@@ -78,7 +78,7 @@ export const AiWorkoutCard = () => {
           </Text>
 
           <View style={styles.durationRow}>
-            <Image
+            <Image cachePolicy="memory-disk"
               source={require("../../../../assets/figma/ai-workout/duration.svg")}
               style={styles.durationIcon}
               contentFit="contain"

@@ -70,7 +70,7 @@ export const WorkoutLibraryExerciseCard: React.FC<
     >
       {/* Exercise Image */}
       <View style={styles.imageContainer}>
-        <Image
+        <Image cachePolicy="memory-disk"
           source={exercise.image}
           style={styles.image}
           contentFit="cover"

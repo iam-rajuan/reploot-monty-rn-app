@@ -68,7 +68,7 @@ export function FitnessGoal({
     <View style={styles.section}>
       {/* Section Header */}
       <View style={styles.sectionHeader}>
-        <Image
+        <Image cachePolicy="memory-disk"
           source={require("../../../assets/fitnessGoal.svg")}
           style={{ width: 16, height: 16, marginRight: 8 }}
           contentFit="contain"
@@ -94,7 +94,7 @@ export function FitnessGoal({
                   isSelected && styles.goalIconContainerSelected,
                 ]}
               >
-                <Image
+                <Image cachePolicy="memory-disk"
                   source={goal.icon}
                   style={{
                     width: 20,

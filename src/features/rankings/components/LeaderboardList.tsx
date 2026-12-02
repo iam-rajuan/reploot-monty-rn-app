@@ -135,7 +135,7 @@ function LeaderboardRow({
       </View>
 
       {/* Athlete */}
-      <Image
+      <Image cachePolicy="memory-disk"
         source={{ uri: entry.avatarUrl }}
         style={[styles.avatar, accent && { borderColor: `${accent}99` }]}
       />

@@ -175,7 +175,7 @@ export const GetReadyScreen: React.FC<GetReadyScreenProps> = ({
               mode="picture"
             />
           ) : (
-            <Image
+            <Image cachePolicy="memory-disk"
               source={require("../../../../assets/workout/getReadyDetection.png")}
               style={styles.cameraBackdrop}
               contentFit="cover"

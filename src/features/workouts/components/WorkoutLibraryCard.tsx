@@ -43,7 +43,7 @@ export const WorkoutLibraryCard: React.FC<WorkoutLibraryCardProps> = ({
     >
       {/* Top Image Container */}
       <View style={styles.imageContainer}>
-        <Image
+        <Image cachePolicy="memory-disk"
           source={item.image}
           style={styles.image}
           contentFit="cover"

@@ -14,7 +14,7 @@ export function AuthHero({ line1 = "WELCOME", line2 = "BACK" }: AuthHeroProps) {
   return (
     <View style={styles.heroSection}>
       <View style={styles.sparklePosition}>
-        <Image
+        <Image cachePolicy="memory-disk"
           source={require("../../../../assets/signInIcon/spark.svg")}
           style={{ width: 36, height: 36 }}
           contentFit="contain"
@@ -39,7 +39,7 @@ export function AuthHero({ line1 = "WELCOME", line2 = "BACK" }: AuthHeroProps) {
       </MaskedView>
 
       <View style={styles.dumbbellPosition}>
-        <Image
+        <Image cachePolicy="memory-disk"
           source={require("../../../../assets/signInIcon/dumble.svg")}
           style={{ width: 32, height: 32 }}
           contentFit="contain"

@@ -45,7 +45,7 @@ export const WorkoutLibraryDetailHeroCard: React.FC<
   return (
     <View style={[styles.cardContainer, style]}>
       {image && (
-        <Image
+        <Image cachePolicy="memory-disk"
           source={image}
           style={styles.heroImage}
           contentFit="cover"

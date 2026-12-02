@@ -41,7 +41,7 @@ export const EXERCISE_DETAILS_DATABASE: Record<string, ExerciseDetailConfig> = {
     id: "bench-press",
     title: "BENCH PRESS",
     focusBadge: "POWER FOCUS",
-    heroImage: require("../../../../assets/workoutLibraryDetails/wld_hero.png"),
+    heroImage: require("../../../../assets/workoutLibraryDetails/wld_hero.jpg"),
     demoVideoThumbnail: require("../../../../assets/bg/pushDay.png"),
     demoTag: "WATCH DEMO",
     demoTitle: "POWER UP",
@@ -242,7 +242,7 @@ export const getExerciseDetailById = (
     focusBadge: "TARGET FOCUS",
     heroImage:
       fallbackImage ||
-      require("../../../../assets/workoutLibraryDetails/wld_hero.png"),
+      require("../../../../assets/workoutLibraryDetails/wld_hero.jpg"),
     demoVideoThumbnail: require("../../../../assets/bg/pushDay.png"),
     demoTag: "WATCH DEMO",
     demoTitle: cleanTitle,

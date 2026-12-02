@@ -306,7 +306,7 @@ export const ExerciseDetailScreen: React.FC<ExerciseDetailScreenProps> = ({
 
         {/* Hero */}
         <View style={styles.heroPosterCard}>
-          <Image
+          <Image cachePolicy="memory-disk"
             source={exerciseData.heroImage}
             style={styles.heroPosterImage}
             contentFit="cover"
@@ -391,10 +391,10 @@ export const ExerciseDetailScreen: React.FC<ExerciseDetailScreenProps> = ({
         </View>
 
         <View style={styles.demoThumbnailCard}>
-          <Image
+          <Image cachePolicy="memory-disk"
             source={
               exerciseData.demoVideoThumbnail ||
-              require("../../../../assets/workoutLibraryDetails/wld_hero.png")
+              require("../../../../assets/workoutLibraryDetails/wld_hero.jpg")
             }
             style={StyleSheet.absoluteFill}
             contentFit="cover"
@@ -488,7 +488,7 @@ export const ExerciseDetailScreen: React.FC<ExerciseDetailScreenProps> = ({
             pointerEvents="none"
           />
           <View style={styles.targetThumb}>
-            <Image
+            <Image cachePolicy="memory-disk"
               source={require("../../../../assets/workout/aiWorkoutAthletePose.png")}
               style={StyleSheet.absoluteFill}
               contentFit="cover"

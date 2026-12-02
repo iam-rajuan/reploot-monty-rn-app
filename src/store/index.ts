@@ -9,6 +9,11 @@ export const store = configureStore({
     app: appReducer,
     workout: workoutReducer,
   },
+  // The dev-only immutability / serializability checks deep-scan the whole
+  // state after every action, which makes debug builds noticeably slower.
+  // Release builds never run them, so turning them off changes no behaviour.
+  middleware: (getDefaultMiddleware) =>
+    getDefaultMiddleware({ immutableCheck: false, serializableCheck: false }),
 });
 
 export type RootState = ReturnType<typeof store.getState>;

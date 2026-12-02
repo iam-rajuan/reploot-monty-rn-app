@@ -21,7 +21,7 @@ export const FitnessSummaryCard = () => {
         <Text style={[styles.cardTitle, { marginLeft: 0 }]}>
           FITNESS SUMMARY
         </Text>
-        <Image
+        <Image cachePolicy="memory-disk"
           source={require("../../../../assets/fitness.svg")}
           style={{ width: 24, height: 24 }}
           contentFit="contain"

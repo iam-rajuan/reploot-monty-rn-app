@@ -157,7 +157,7 @@ export const NutritionDashboardCard = () => {
             <View key={macro.label} style={styles.tile}>
               <View style={styles.tileTop}>
                 <View style={[styles.tileIcon, { backgroundColor: `${macro.color}1F`, borderColor: `${macro.color}47` }]}>
-                  <Image source={macro.icon} style={styles.tileIconImage} contentFit="contain" />
+                  <Image cachePolicy="memory-disk" source={macro.icon} style={styles.tileIconImage} contentFit="contain" />
                 </View>
                 <Text style={[styles.tilePercent, { color: macro.color }]}>{percent}%</Text>
               </View>

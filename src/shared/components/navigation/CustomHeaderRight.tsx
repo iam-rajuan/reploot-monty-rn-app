@@ -47,7 +47,7 @@ export const CustomHeaderRight = ({
           accessibilityRole="button"
           accessibilityLabel="User profile"
         >
-          <Image
+          <Image cachePolicy="memory-disk"
             source={
               typeof activeAvatar === "string"
                 ? { uri: activeAvatar }

@@ -33,7 +33,7 @@ export const Avatar: React.FC<AvatarProps> = ({
   const renderInner = () => {
     if (uri) {
       return (
-        <Image
+        <Image cachePolicy="memory-disk"
           source={{ uri }}
           style={{ width: size, height: size, borderRadius: size / 2 }}
           contentFit="cover"

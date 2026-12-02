@@ -28,7 +28,7 @@ export function ActivityLevel({
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <Image
+        <Image cachePolicy="memory-disk"
           source={require("../../../assets/activityLevel.svg")}
           style={{ width: 16, height: 16, marginRight: 8 }}
           contentFit="contain"

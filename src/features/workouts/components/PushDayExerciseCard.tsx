@@ -252,7 +252,7 @@ export const PushDayExerciseCard: React.FC<PushDayExerciseCardProps> =
             {/* Exercise Thumbnail */}
             <View style={styles.thumbnailWrapper}>
               {image && (
-                <Image
+                <Image cachePolicy="memory-disk"
                   source={image}
                   style={[
                     styles.thumbnailImage,

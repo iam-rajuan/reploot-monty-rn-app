@@ -193,7 +193,7 @@ export default function AchievementsScreen() {
           />
           <View style={styles.milestoneRow}>
             <View style={styles.milestoneMedal}>
-              <Image
+              <Image cachePolicy="memory-disk"
                 source={BADGE_ICONS.trophy}
                 style={styles.milestoneIcon}
                 contentFit="contain"
@@ -252,7 +252,7 @@ export default function AchievementsScreen() {
             <View key={badge.id} style={styles.badgeCard}>
               <View style={styles.badgeRing}>
                 <View style={styles.badgeInner}>
-                  <Image
+                  <Image cachePolicy="memory-disk"
                     source={BADGE_ICONS[badge.type]}
                     style={styles.badgeIcon}
                     contentFit="contain"
@@ -297,7 +297,7 @@ export default function AchievementsScreen() {
                   >
                     <View style={[styles.badgeRing, styles.badgeRingLocked]}>
                       <View style={[styles.badgeInner, styles.badgeInnerLocked]}>
-                        <Image
+                        <Image cachePolicy="memory-disk"
                           source={BADGE_ICONS[badge.type]}
                           style={[styles.badgeIcon, styles.badgeIconLocked]}
                           contentFit="contain"

@@ -10,7 +10,7 @@ export const MacrosGrid = () => {
     <View style={styles.macrosGrid}>
       {/* 1. PROTEIN */}
       <MacroBox
-        icon={<Image source={require("../../../../assets/figma/nutrition/nutrition-protein.svg")} style={iconStyle} contentFit="contain" />}
+        icon={<Image cachePolicy="memory-disk" source={require("../../../../assets/figma/nutrition/nutrition-protein.svg")} style={iconStyle} contentFit="contain" />}
         percent="80%"
         label="PROTEIN"
         labelColor="#A78BFA"
@@ -25,7 +25,7 @@ export const MacrosGrid = () => {
 
       {/* 2. CARBS */}
       <MacroBox
-        icon={<Image source={require("../../../../assets/figma/nutrition/nutrition-carbs.svg")} style={iconStyle} contentFit="contain" />}
+        icon={<Image cachePolicy="memory-disk" source={require("../../../../assets/figma/nutrition/nutrition-carbs.svg")} style={iconStyle} contentFit="contain" />}
         percent="84%"
         label="CARBS"
         labelColor="#FB923C"
@@ -40,7 +40,7 @@ export const MacrosGrid = () => {
 
       {/* 3. FATS */}
       <MacroBox
-        icon={<Image source={require("../../../../assets/figma/nutrition/nutrition-fats.svg")} style={iconStyle} contentFit="contain" />}
+        icon={<Image cachePolicy="memory-disk" source={require("../../../../assets/figma/nutrition/nutrition-fats.svg")} style={iconStyle} contentFit="contain" />}
         percent="74%"
         label="FATS"
         labelColor="#F87171"
@@ -55,7 +55,7 @@ export const MacrosGrid = () => {
 
       {/* 4. HYDRATION */}
       <MacroBox
-        icon={<Image source={require("../../../../assets/figma/nutrition/nutrition-hydration.svg")} style={iconStyle} contentFit="contain" />}
+        icon={<Image cachePolicy="memory-disk" source={require("../../../../assets/figma/nutrition/nutrition-hydration.svg")} style={iconStyle} contentFit="contain" />}
         percent="70%"
         label="HYDRATION"
         labelColor="#38BDF8"

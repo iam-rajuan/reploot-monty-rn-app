@@ -30,7 +30,7 @@ export interface MilestoneShareCardProps {
   avatarUrl?: string;
 }
 
-const defaultAvatar = require("../../../../assets/avatar/sample-athlete-profile.png");
+const defaultAvatar = require("../../../../assets/avatar/sample-athlete-profile.jpg");
 
 /** Medal box: ring diameter + breathing room. */
 const MEDAL = 104;
@@ -92,7 +92,7 @@ export const MilestoneShareCard = forwardRef<View, MilestoneShareCardProps>(
               />
             </Svg>
             <View style={[styles.avatarFrame, { borderColor: t.accentSoft }]}>
-              <Image source={avatarSource} style={styles.avatar} contentFit="cover" />
+              <Image cachePolicy="memory-disk" source={avatarSource} style={styles.avatar} contentFit="cover" />
             </View>
           </View>
 

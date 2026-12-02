@@ -394,7 +394,7 @@ export default function MealAnalysisScreen() {
         {/* Hero: scan result — photo + dish identity, summary band, goal fit */}
         <View style={styles.heroCard}>
           <View style={styles.heroImageWrap}>
-            <Image
+            <Image cachePolicy="memory-disk"
               source={{
                 uri: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=2000&auto=format&fit=crop",
               }}

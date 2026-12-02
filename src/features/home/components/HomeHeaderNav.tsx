@@ -17,7 +17,7 @@ export const HomeHeaderNav = () => {
       <View style={styles.actions}>
         <Bell size={18} color="#94A3B8" strokeWidth={2.5} />
         {user?.avatarUrl ? (
-          <Image source={{ uri: user.avatarUrl }} style={styles.avatar} />
+          <Image cachePolicy="memory-disk" source={{ uri: user.avatarUrl }} style={styles.avatar} />
         ) : (
           <View style={styles.avatarPlaceholder} />
         )}

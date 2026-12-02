@@ -114,7 +114,7 @@ export function AthleteAchievementsView({ userId }: { userId: string }) {
             />
             <View style={styles.summaryRow}>
               <LinearGradient colors={RING} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatarRing}>
-                <Image source={{ uri: athlete.avatarUrl }} style={styles.avatar} />
+                <Image cachePolicy="memory-disk" source={{ uri: athlete.avatarUrl }} style={styles.avatar} />
               </LinearGradient>
               <View style={styles.summaryCopy}>
                 <Text style={styles.kicker}>COLLECTION</Text>
@@ -217,7 +217,7 @@ export function BadgeTile({ achievement: a }: { achievement: Achievement }) {
     >
       <View style={[styles.badgeRing, !done && styles.badgeRingLocked]}>
         <View style={[styles.badgeInner, !done && styles.badgeInnerLocked]}>
-          <Image
+          <Image cachePolicy="memory-disk"
             source={badgeIconFor(a.iconType ?? a.iconName)}
             style={[styles.badgeIcon, !done && styles.badgeIconLocked]}
             contentFit="contain"

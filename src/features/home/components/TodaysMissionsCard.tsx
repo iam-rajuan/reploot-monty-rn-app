@@ -126,7 +126,7 @@ export const TodaysMissionsCard = () => {
       accessibilityLabel={`Today's Mission: ${missionTitle}, ${missionSubtitle}`}
     >
       <View style={[styles.card, cardPressed && styles.cardPressed]}>
-        <Image
+        <Image cachePolicy="memory-disk"
           source={missionBackground}
           style={styles.backgroundImage}
           contentFit="cover"
@@ -196,10 +196,10 @@ export const TodaysMissionsCard = () => {
             </Pressable>
 
             <RoundAction label="Workout Calendar" onPress={handleCalendarPress}>
-              <Image source={calendarIcon} style={styles.calendarIcon} contentFit="contain" />
+              <Image cachePolicy="memory-disk" source={calendarIcon} style={styles.calendarIcon} contentFit="contain" />
             </RoundAction>
             <RoundAction label="Settings" onPress={handleSettingsPress}>
-              <Image source={settingsIcon} style={styles.settingsIcon} contentFit="contain" />
+              <Image cachePolicy="memory-disk" source={settingsIcon} style={styles.settingsIcon} contentFit="contain" />
             </RoundAction>
           </View>
         </View>

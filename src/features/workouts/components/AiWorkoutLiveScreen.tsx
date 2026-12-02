@@ -374,7 +374,7 @@ export const AiWorkoutLiveScreen: React.FC<AiWorkoutLiveScreenProps> = ({
           <View style={styles.heroRow}>
             <View style={styles.heroThumbWrap}>
               {currentExercise.image ? (
-                <Image
+                <Image cachePolicy="memory-disk"
                   source={currentExercise.image}
                   style={StyleSheet.absoluteFill}
                   contentFit="cover"

@@ -46,7 +46,7 @@ export const CircuitExerciseCard: React.FC<CircuitExerciseCardProps> = ({
     >
       {/* Thumbnail with #01 Badge */}
       <View style={styles.thumbnailWrapper}>
-        <Image
+        <Image cachePolicy="memory-disk"
           source={exercise.image}
           style={styles.thumbnailImage}
           contentFit="cover"

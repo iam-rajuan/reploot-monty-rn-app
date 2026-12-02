@@ -7,12 +7,12 @@ export const NutritionRingCard = () => {
   return (
     <View style={styles.ringCard}>
       <View style={styles.ringContainer}>
-        <Image
+        <Image cachePolicy="memory-disk"
           source={require("../../../../assets/figma/nutrition/nutrition-ring-track.svg")}
           style={styles.ringAsset}
           contentFit="contain"
         />
-        <Image
+        <Image cachePolicy="memory-disk"
           source={require("../../../../assets/figma/nutrition/nutrition-ring-progress.svg")}
           style={styles.ringAsset}
           contentFit="contain"

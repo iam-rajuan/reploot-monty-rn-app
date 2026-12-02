@@ -128,7 +128,7 @@ function Node({ athlete, side }: { athlete?: RankNeighbour; side: "above" | "bel
       ]}
     >
       {athlete?.avatarUrl ? (
-        <Image source={{ uri: athlete.avatarUrl }} style={styles.nodeAvatar} />
+        <Image cachePolicy="memory-disk" source={{ uri: athlete.avatarUrl }} style={styles.nodeAvatar} />
       ) : (
         <Badge
           size={12}

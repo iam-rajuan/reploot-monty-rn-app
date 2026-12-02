@@ -140,7 +140,7 @@ export const ChallengesScreen: React.FC<ChallengesScreenProps> = ({
               onPress={() => handleChallengePress(challenge)}
               style={styles.challengeCard}
             >
-              <Image
+              <Image cachePolicy="memory-disk"
                 source={challenge.image}
                 style={StyleSheet.absoluteFill}
                 contentFit="cover"

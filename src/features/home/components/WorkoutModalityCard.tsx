@@ -59,7 +59,7 @@ export const WorkoutModalityCard: React.FC<WorkoutModalityCardProps> = ({
       accessibilityLabel={`${title}: ${subtitle}`}
     >
       <View style={[styles.card, pressed && styles.cardPressed]}>
-        <Image
+        <Image cachePolicy="memory-disk"
           source={image}
           style={styles.backgroundImage}
           contentFit="cover"

@@ -34,7 +34,7 @@ export const PullDayHeroCard: React.FC<PullDayHeroCardProps> = ({
       accessibilityRole="image"
       accessibilityLabel={`Pull Day routine, ${durationText}, ${caloriesText}, reward ${xpText}`}
     >
-      <Image
+      <Image cachePolicy="memory-disk"
         source={image}
         style={styles.heroImage}
         contentFit="cover"
