@@ -7,6 +7,7 @@ import {
   View,
 } from "react-native";
 import { Text } from "@/shared/components/typography";
+import { typography } from "@/theme/typography";
 
 export interface OnboardingButtonProps {
   isFinalSlide?: boolean;
@@ -134,8 +135,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   buttonText: {
+    ...typography.buttonLarge,
     color: "#FFFFFF",
-    fontSize: 16,
     letterSpacing: 0.8,
     textTransform: "uppercase",
   },
