@@ -6,10 +6,9 @@ import { Text, TextInput } from "@/shared/components/typography";
 import { typography } from "@/theme/typography";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import { Check, Pause, Play, RotateCcw, Timer } from "lucide-react-native";
+import { Check, Minus, Pause, Play, Plus, RotateCcw, Timer } from "lucide-react-native";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
-import Svg, { Circle, Defs, LinearGradient as SvgGradient, Stop } from "react-native-svg";
 
 const ACCENT = "#38BDF8";
 const ACCENT_SOFT = "#7DD3FC";
@@ -30,10 +29,6 @@ const MAX_REST = 600;
 const STEP = 15;
 const PRESETS = [30, 60, 90, 120];
 
-const RING = 148;
-const STROKE = 10;
-const R = (RING - STROKE) / 2;
-const CIRC = 2 * Math.PI * R;
 
 type Status = "idle" | "running" | "paused" | "done";
 
@@ -189,7 +184,6 @@ export const RestTimerCard: React.FC<RestTimerCardProps> = ({ defaultSeconds, ex
   const isLive = status === "running" || status === "paused";
   const isDone = status === "done";
   const progress = isDone ? 1 : isLive ? remaining / Math.max(1, target) : 1;
-  const ringOffset = CIRC * (1 - Math.max(0, Math.min(1, progress)));
 
   const statusChip = {
     idle: { label: "READY", color: ACCENT_SOFT, bg: "rgba(56,189,248,0.10)", border: "rgba(56,189,248,0.25)" },
@@ -218,7 +212,14 @@ export const RestTimerCard: React.FC<RestTimerCardProps> = ({ defaultSeconds, ex
           <View style={styles.iconChip}>
             <Timer size={14} color={ACCENT} strokeWidth={2.4} />
           </View>
-          <Text style={styles.title}>REST PERIOD</Text>
+          <View style={styles.titleBlock}>
+            <Text style={styles.title}>REST PERIOD</Text>
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {roundsDone > 0
+                ? `${roundsDone} rest${roundsDone === 1 ? "" : "s"} done · alert when it ends`
+                : "We'll alert you when rest ends"}
+            </Text>
+          </View>
         </View>
         <View style={[styles.statusChip, { backgroundColor: statusChip.bg, borderColor: statusChip.border }]}>
           {status === "running" ? <View style={styles.liveDot} /> : null}
@@ -227,52 +228,22 @@ export const RestTimerCard: React.FC<RestTimerCardProps> = ({ defaultSeconds, ex
         </View>
       </View>
 
-      {/* Dial: −15 · ring · +15 */}
-      <View style={styles.dialRow}>
-        <TouchableOpacity
-          activeOpacity={0.7}
-          style={styles.stepBtn}
-          onPress={() => adjust(-STEP)}
-          disabled={target <= MIN_REST}
-          accessibilityRole="button"
-          accessibilityLabel="Shorten rest by 15 seconds"
-        >
-          <Text style={[styles.stepText, target <= MIN_REST && styles.stepTextDisabled]}>−15</Text>
-          <Text style={styles.stepUnit}>SEC</Text>
-        </TouchableOpacity>
+      {/* Timer panel: −15 · time · +15, progress line below */}
+      <View style={styles.panel}>
+        <View style={styles.panelRow}>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            style={styles.stepBtn}
+            onPress={() => adjust(-STEP)}
+            disabled={target <= MIN_REST}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel="Shorten rest by 15 seconds"
+          >
+            <Minus size={16} color={target <= MIN_REST ? "#475569" : ACCENT_SOFT} strokeWidth={2.6} />
+          </TouchableOpacity>
 
-        <View style={styles.ringWrap}>
-          <Svg width={RING} height={RING}>
-            <Defs>
-              <SvgGradient id="restRing" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor={isDone ? "#5EEAD4" : "#7DD3FC"} />
-                <Stop offset="1" stopColor={isDone ? TEAL : "#6366F1"} />
-              </SvgGradient>
-            </Defs>
-            <Circle
-              cx={RING / 2}
-              cy={RING / 2}
-              r={R}
-              stroke="rgba(148,163,184,0.14)"
-              strokeWidth={STROKE}
-              fill="none"
-            />
-            <Circle
-              cx={RING / 2}
-              cy={RING / 2}
-              r={R}
-              stroke="url(#restRing)"
-              strokeOpacity={status === "idle" ? 0.35 : 1}
-              strokeWidth={STROKE}
-              strokeDasharray={CIRC}
-              strokeDashoffset={ringOffset}
-              strokeLinecap="round"
-              fill="none"
-              transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
-            />
-          </Svg>
-
-          <View style={styles.ringCenter}>
+          <View style={styles.timeBlock}>
             {isLive || isDone ? (
               <>
                 <Text
@@ -281,48 +252,61 @@ export const RestTimerCard: React.FC<RestTimerCardProps> = ({ defaultSeconds, ex
                 >
                   {fmt(remaining)}
                 </Text>
-                <Text style={styles.timeCaption}>
-                  {isDone ? "NEXT SET" : `OF ${fmt(target)}`}
-                </Text>
+                <Text style={styles.timeCaption}>{isDone ? "TIME FOR NEXT SET" : `OF ${fmt(target)}`}</Text>
               </>
             ) : (
               // Idle: type an exact target in seconds.
               <Pressable style={styles.inputWrap} accessibilityHint="Type rest seconds">
-                <TextInput
-                  value={draft}
-                  onChangeText={(t) => setDraft(t.replace(/[^0-9]/g, ""))}
-                  onFocus={() => setEditing(true)}
-                  onBlur={commitDraft}
-                  onSubmitEditing={commitDraft}
-                  keyboardType="number-pad"
-                  inputMode="numeric"
-                  returnKeyType="done"
-                  selectTextOnFocus
-                  maxLength={3}
-                  underlineColorAndroid="transparent"
-                  style={[styles.timeInput, editing && styles.timeInputEditing]}
-                  accessibilityLabel="Rest period in seconds"
-                />
-                <Text style={styles.timeCaption}>{editing ? "SECONDS" : `SEC · ${fmt(target)}`}</Text>
+                <View style={styles.inputRow}>
+                  <TextInput
+                    value={draft}
+                    onChangeText={(t) => setDraft(t.replace(/[^0-9]/g, ""))}
+                    onFocus={() => setEditing(true)}
+                    onBlur={commitDraft}
+                    onSubmitEditing={commitDraft}
+                    keyboardType="number-pad"
+                    inputMode="numeric"
+                    returnKeyType="done"
+                    selectTextOnFocus
+                    maxLength={3}
+                    underlineColorAndroid="transparent"
+                    style={[styles.timeInput, editing && styles.timeInputEditing]}
+                    accessibilityLabel="Rest period in seconds"
+                  />
+                  <Text style={styles.timeUnit}>sec</Text>
+                </View>
+                <Text style={styles.timeCaption}>{editing ? "TYPE SECONDS" : `${fmt(target)} MIN · TAP TO EDIT`}</Text>
               </Pressable>
             )}
           </View>
+
+          <TouchableOpacity
+            activeOpacity={0.7}
+            style={styles.stepBtn}
+            onPress={() => adjust(STEP)}
+            disabled={target >= MAX_REST}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel="Lengthen rest by 15 seconds"
+          >
+            <Plus size={16} color={target >= MAX_REST ? "#475569" : ACCENT_SOFT} strokeWidth={2.6} />
+          </TouchableOpacity>
         </View>
 
-        <TouchableOpacity
-          activeOpacity={0.7}
-          style={styles.stepBtn}
-          onPress={() => adjust(STEP)}
-          disabled={target >= MAX_REST}
-          accessibilityRole="button"
-          accessibilityLabel="Lengthen rest by 15 seconds"
-        >
-          <Text style={[styles.stepText, target >= MAX_REST && styles.stepTextDisabled]}>+15</Text>
-          <Text style={styles.stepUnit}>SEC</Text>
-        </TouchableOpacity>
+        <View style={styles.track}>
+          <LinearGradient
+            colors={isDone ? ["#5EEAD4", TEAL] : ["#7DD3FC", "#6366F1"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={[
+              styles.trackFill,
+              { width: `${Math.max(0, Math.min(1, progress)) * 100}%`, opacity: status === "idle" ? 0.35 : 1 },
+            ]}
+          />
+        </View>
       </View>
 
-      {/* Presets */}
+      {/* Presets: one segmented control */}
       <View style={styles.presets}>
         {PRESETS.map((sec) => {
           const active = target === sec;
@@ -369,7 +353,7 @@ export const RestTimerCard: React.FC<RestTimerCardProps> = ({ defaultSeconds, ex
           />
           <View>
             <PrimaryIcon
-              size={15}
+              size={14}
               color="#FFFFFF"
               fill={status === "running" || isDone ? "none" : "#FFFFFF"}
               strokeWidth={2.6}
@@ -390,12 +374,6 @@ export const RestTimerCard: React.FC<RestTimerCardProps> = ({ defaultSeconds, ex
           </TouchableOpacity>
         ) : null}
       </View>
-
-      <Text style={styles.footnote}>
-        {roundsDone > 0
-          ? `${roundsDone} rest${roundsDone === 1 ? "" : "s"} done · we'll notify you when rest ends`
-          : "Start after each set · we'll notify you when rest ends"}
-      </Text>
     </View>
   );
 };
@@ -406,8 +384,8 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: "rgba(56,189,248,0.18)",
-    padding: 16,
-    gap: 16,
+    padding: 14,
+    gap: 12,
     marginBottom: 14,
     overflow: "hidden",
   },
@@ -423,18 +401,27 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   iconChip: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(56,189,248,0.10)",
     borderWidth: 1,
     borderColor: "rgba(56,189,248,0.22)",
   },
+  titleBlock: {
+    flexShrink: 1,
+  },
   title: {
     ...typography.sectionTitle,
     color: "#E5EEF8",
+  },
+  subtitle: {
+    ...typography.caption,
+    fontSize: 10,
+    lineHeight: 14,
+    color: SLATE_DIM,
   },
   statusChip: {
     flexDirection: "row",
@@ -455,65 +442,56 @@ const styles = StyleSheet.create({
     ...typography.badge,
   },
 
-  dialRow: {
+  panel: {
+    gap: 10,
+    paddingHorizontal: 10,
+    paddingTop: 10,
+    paddingBottom: 12,
+    borderRadius: 18,
+    backgroundColor: "rgba(6,8,16,0.5)",
+    borderWidth: 1,
+    borderColor: "rgba(148,163,184,0.12)",
+  },
+  panelRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
   stepBtn: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(56,189,248,0.10)",
     borderWidth: 1,
     borderColor: "rgba(56,189,248,0.30)",
   },
-  stepText: {
-    ...typography.buttonSmall,
-    fontSize: 14,
-    lineHeight: 18,
-    color: ACCENT_SOFT,
-    fontVariant: ["tabular-nums"],
-  },
-  stepTextDisabled: {
-    color: "#475569",
-  },
-  stepUnit: {
-    ...typography.microTag,
-    color: SLATE_DIM,
-  },
-  ringWrap: {
-    width: RING,
-    height: RING,
+  timeBlock: {
+    flex: 1,
     alignItems: "center",
-    justifyContent: "center",
-  },
-  ringCenter: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    alignItems: "center",
-    justifyContent: "center",
   },
   time: {
     ...typography.metricLarge,
     color: "#F8FAFC",
   },
   timeCaption: {
-    ...typography.overline,
+    ...typography.microTag,
+    letterSpacing: 0.8,
     color: SLATE_DIM,
   },
   inputWrap: {
     alignItems: "center",
   },
+  inputRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 4,
+  },
   timeInput: {
     ...typography.metricLarge,
     color: "#F8FAFC",
-    minWidth: 72,
+    minWidth: 52,
     padding: 0,
     margin: 0,
     borderWidth: 0,
@@ -522,31 +500,49 @@ const styles = StyleSheet.create({
   timeInputEditing: {
     color: ACCENT_SOFT,
   },
+  timeUnit: {
+    ...typography.metricUnit,
+    color: SLATE_DIM,
+  },
+  track: {
+    height: 4,
+    marginHorizontal: 4,
+    borderRadius: 2,
+    overflow: "hidden",
+    backgroundColor: "rgba(148,163,184,0.14)",
+  },
+  trackFill: {
+    height: "100%",
+    borderRadius: 2,
+  },
 
   presets: {
     flexDirection: "row",
-    gap: 8,
+    gap: 4,
+    padding: 4,
+    borderRadius: 14,
+    backgroundColor: "rgba(6,8,16,0.5)",
+    borderWidth: 1,
+    borderColor: "rgba(148,163,184,0.12)",
   },
   preset: {
     flex: 1,
-    height: 34,
-    borderRadius: 12,
+    height: 30,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(6,8,16,0.5)",
-    borderWidth: 1,
-    borderColor: "rgba(148,163,184,0.14)",
   },
   presetActive: {
-    backgroundColor: "rgba(56,189,248,0.14)",
-    borderColor: "rgba(56,189,248,0.45)",
+    backgroundColor: "rgba(56,189,248,0.16)",
+    borderWidth: 1,
+    borderColor: "rgba(56,189,248,0.4)",
   },
   presetText: {
     ...typography.badge,
     color: SLATE,
   },
   presetTextActive: {
-    color: ACCENT,
+    color: ACCENT_SOFT,
   },
 
   actions: {
@@ -555,8 +551,8 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     flex: 1,
-    height: 50,
-    borderRadius: 16,
+    height: 46,
+    borderRadius: 15,
     overflow: "hidden",
     flexDirection: "row",
     alignItems: "center",
@@ -576,19 +572,13 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
   },
   resetBtn: {
-    width: 50,
-    height: 50,
-    borderRadius: 16,
+    width: 46,
+    height: 46,
+    borderRadius: 15,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(56,189,248,0.08)",
     borderWidth: 1,
     borderColor: "rgba(56,189,248,0.30)",
-  },
-  footnote: {
-    ...typography.caption,
-    color: SLATE_DIM,
-    textAlign: "center",
-    marginTop: -6,
   },
 });
