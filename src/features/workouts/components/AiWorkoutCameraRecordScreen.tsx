@@ -49,7 +49,7 @@ export const AiWorkoutCameraRecordScreen: React.FC<
 }) => {
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
-  const [facing, setFacing] = useState<CameraType>("front");
+  const [facing, setFacing] = useState<CameraType>("back");
   const [recordSeconds, setRecordSeconds] = useState<number>(0);
   const targetReps = parseExerciseTargets(currentExercise.subtitle).reps;
   const [reps, setReps] = useState<number>(0);

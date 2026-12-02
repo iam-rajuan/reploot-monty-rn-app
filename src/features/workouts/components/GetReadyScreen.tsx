@@ -79,7 +79,7 @@ export const GetReadyScreen: React.FC<GetReadyScreenProps> = ({
 
   // Camera permissions & facing
   const [permission, requestPermission] = useCameraPermissions();
-  const [facing, setFacing] = useState<CameraType>("front");
+  const [facing, setFacing] = useState<CameraType>("back");
 
   useEffect(() => {
     if (!permission) {
