@@ -21,7 +21,6 @@ import {
   Plus,
   Radio,
   Sliders,
-  Timer,
   Video,
   Zap,
 } from "lucide-react-native";
@@ -42,6 +41,7 @@ import {
 } from "../data/exerciseDetailsData";
 import { typography } from "@/theme/typography";
 import { ScreenBackground } from "@/shared/components/layout/ScreenBackground";
+import { RestTimerCard } from "./RestTimerCard";
 
 // One accent for the whole page.
 const ACCENT = "#38BDF8";
@@ -158,11 +158,6 @@ export const ExerciseDetailScreen: React.FC<ExerciseDetailScreenProps> = ({
     createInitialSets(exerciseData.sets),
   );
   const [totalSetsCount, setTotalSetsCount] = useState<number>(3);
-
-  // Rest Period input
-  const [restSeconds, setRestSeconds] = useState<string>(
-    String(exerciseData.defaultRestSec || 75),
-  );
 
   const handleBack = () => {
     if (Platform.OS !== "web") {
@@ -653,65 +648,11 @@ export const ExerciseDetailScreen: React.FC<ExerciseDetailScreenProps> = ({
           </ScrollView>
         </View>
 
-        {/* Rest period */}
-        <View style={styles.card}>
-          <LinearGradient
-            colors={SURFACE_WASH}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          />
-          <View style={styles.cardHeader}>
-            <View style={styles.iconChip}>
-              <Timer size={14} color={ACCENT} strokeWidth={2.4} />
-            </View>
-            <Text style={styles.sectionLabel}>REST PERIOD</Text>
-          </View>
-
-          <View style={styles.restRow}>
-            <View style={styles.restInputBox}>
-              <TextInput
-                value={restSeconds}
-                onChangeText={setRestSeconds}
-                keyboardType="numeric"
-                inputMode="numeric"
-                showSoftInputOnFocus
-                returnKeyType="done"
-                selectTextOnFocus
-                maxLength={3}
-                style={styles.restTextInput}
-                placeholderTextColor="#64748B"
-                placeholder="75"
-              />
-              <Text style={styles.restUnit}>SEC</Text>
-            </View>
-            <TouchableOpacity
-              activeOpacity={0.85}
-              style={styles.restSetBtn}
-              onPress={() => {
-                if (Platform.OS !== "web") {
-                  Haptics.notificationAsync(
-                    Haptics.NotificationFeedbackType.Success,
-                  ).catch(() => {});
-                }
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Set rest period"
-            >
-              <LinearGradient
-                colors={BUTTON_GRADIENT}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFill}
-              />
-              <View>
-                <Check size={13} color="#FFFFFF" strokeWidth={3} />
-              </View>
-              <Text style={styles.restSetText}>SET</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+        {/* Rest period: live timer between manual sets */}
+        <RestTimerCard
+          defaultSeconds={exerciseData.defaultRestSec || 75}
+          exerciseName={String(exerciseData.title ?? "").replace(/\n/g, " ")}
+        />
       </KeyboardAwareScrollView>
     </View>
   );
@@ -1219,50 +1160,5 @@ const styles = StyleSheet.create({
     padding: 0,
     textAlign: "center",
     color: "#F8FAFC",
-  },
-
-  // Rest
-  restRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  restInputBox: {
-    flex: 1,
-    height: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    backgroundColor: "rgba(6,8,16,0.5)",
-    borderWidth: 1,
-    borderColor: "rgba(148,163,184,0.16)",
-  },
-  restTextInput: {
-    ...typography.cardTitle,
-    flex: 1,
-    minWidth: 0,
-    width: "100%",
-    padding: 0,
-    color: "#F8FAFC",
-  },
-  restUnit: {
-    ...typography.metricUnit,
-    color: "#7C8BA1",
-    marginLeft: 8,
-  },
-  restSetBtn: {
-    height: 48,
-    paddingHorizontal: 20,
-    borderRadius: 14,
-    overflow: "hidden",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  restSetText: {
-    ...typography.button,
-    letterSpacing: 1,
-    color: "#FFFFFF",
   },
 });
