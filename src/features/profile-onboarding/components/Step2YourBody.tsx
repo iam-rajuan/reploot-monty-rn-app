@@ -90,7 +90,9 @@ export function Step2YourBody() {
   return (
     <View style={styles.container}>
       <View style={styles.hero}>
-        <Text style={styles.title}>YOUR BODY</Text>
+        <Text style={styles.title}>
+          YOUR <Text style={styles.titleAccent}>BODY</Text>
+        </Text>
       </View>
 
       <HeightSelectionCard
@@ -126,7 +128,7 @@ const styles = StyleSheet.create({
   container: {
     width: "100%",
     alignSelf: "stretch",
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     paddingTop: 4,
     paddingBottom: 24,
   },
@@ -139,7 +141,10 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.pageTitle,
-    color: "#22D3EE",
+    color: "#FFFFFF",
+  },
+  titleAccent: {
+    color: "#38BDF8",
   },
 
   ctaContainer: {

@@ -1,8 +1,8 @@
 import React from "react";
 import Svg, { Path } from "react-native-svg";
 
-export function MeditationIcon() {
-  const fillColor = "#38EDD8";
+export function MeditationIcon({ color = "#38EDD8" }: { color?: string }) {
+  const fillColor = color;
   return (
     <Svg width={25} height={25} viewBox="0 0 24 24" fill={fillColor}>
       <Path

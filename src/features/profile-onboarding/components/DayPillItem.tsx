@@ -1,7 +1,8 @@
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "@/shared/components/typography";
+import { typography } from "@/theme/typography";
 
 export interface DayPillItemProps {
   days: number;
@@ -13,73 +14,72 @@ export interface DayPillItemProps {
 export const DayPillItem = React.memo(
   ({ days, isSelected, pillWidth, onSelect }: DayPillItemProps) => {
     return (
-      <Pressable
+      <TouchableOpacity
         accessibilityRole="button"
+        accessibilityLabel={`${days} days per week`}
         accessibilityState={{ selected: isSelected }}
-        unstable_pressDelay={0}
-        hitSlop={6}
+        activeOpacity={0.85}
+        hitSlop={4}
         onPress={() => onSelect(days)}
-        style={({ pressed }) => [
-          { width: pillWidth },
-          pressed && styles.pressed,
-        ]}
       >
-        {isSelected ? (
-          <LinearGradient
-            colors={["#4282BE", "#72ABE8"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[styles.dayPillActive, { width: pillWidth }]}
-          >
-            <Text style={styles.dayTextActive}>{days} Days</Text>
-          </LinearGradient>
-        ) : (
-          <View style={[styles.dayPillInactive, { width: pillWidth }]}>
-            <Text style={styles.dayTextInactive}>{days} Days</Text>
-          </View>
-        )}
-      </Pressable>
+        <View
+          style={[
+            styles.pill,
+            { width: pillWidth },
+            isSelected && styles.pillSelected,
+          ]}
+        >
+          {isSelected ? (
+            <LinearGradient
+              colors={["#38BDF8", "#0EA5E9", "#0284C7"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+          ) : null}
+          <Text style={[styles.number, isSelected && styles.textSelected]}>
+            {days}
+          </Text>
+          <Text style={[styles.unit, isSelected && styles.unitSelected]}>
+            DAYS
+          </Text>
+        </View>
+      </TouchableOpacity>
     );
   },
 );
 
 const styles = StyleSheet.create({
-  dayPillActive: {
-    width: "100%",
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
+  pill: {
+    height: 48,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "rgba(148, 163, 184, 0.12)",
+    backgroundColor: "#0D1520",
+    flexDirection: "row",
+    alignItems: "baseline",
     justifyContent: "center",
-    shadowColor: "#3882F6",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    elevation: 4,
+    paddingTop: 12,
+    overflow: "hidden",
   },
-  dayPillInactive: {
-    width: "100%",
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1.2,
-    borderColor: "rgba(255, 255, 255, 0.12)",
-    backgroundColor: "#11141C",
-    alignItems: "center",
-    justifyContent: "center",
+  pillSelected: {
+    borderColor: "#38BDF8",
   },
-  dayTextActive: {
+  number: {
+    ...typography.cardTitle,
+    fontSize: 18,
+    lineHeight: 22,
+    color: "#CBD5E1",
+    marginRight: 4,
+  },
+  unit: {
+    ...typography.badge,
+    color: "#7B8CA3",
+  },
+  textSelected: {
     color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "800",
-    letterSpacing: 1.2,
   },
-  dayTextInactive: {
-    color: "#94A3B8",
-    fontSize: 13,
-    fontWeight: "800",
-    letterSpacing: 1.2,
-  },
-  pressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.985 }],
+  unitSelected: {
+    color: "rgba(255, 255, 255, 0.85)",
   },
 });

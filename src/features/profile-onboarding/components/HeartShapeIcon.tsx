@@ -1,8 +1,8 @@
 import React from "react";
 import Svg, { Path } from "react-native-svg";
 
-export function HeartShapeIcon() {
-  const strokeColor = "#38EDD8";
+export function HeartShapeIcon({ color = "#38EDD8" }: { color?: string }) {
+  const strokeColor = color;
   return (
     <Svg width={25} height={25} viewBox="0 0 24 24" fill="none">
       <Path

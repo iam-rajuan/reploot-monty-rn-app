@@ -1,8 +1,8 @@
 import { WorkoutStyle } from "@/shared/types/user";
 import * as Haptics from "expo-haptics";
 import React from "react";
+import { CalendarDays } from "lucide-react-native";
 import {
-  Pressable,
   StyleSheet,
   TouchableOpacity,
   useWindowDimensions,
@@ -25,7 +25,8 @@ const DAY_ROWS: number[][] = [
 
 export function Step4YourStyle() {
   const { width } = useWindowDimensions();
-  const pillWidth = Math.floor((width - 40 - 24) / 3);
+  // 20px page padding + 14px card padding on each side, 2 gaps of 10.
+  const pillWidth = Math.floor((width - 40 - 28 - 20) / 3);
 
   const selectedStyle = useProfileSetupStore(
     (s) => s.data.workoutStyle || "gym",
@@ -67,7 +68,9 @@ export function Step4YourStyle() {
   return (
     <View style={styles.container}>
       <View style={styles.hero}>
-        <Text style={styles.title}>YOUR STYLE</Text>
+        <Text style={styles.title}>
+          YOUR <Text style={styles.titleAccent}>STYLE</Text>
+        </Text>
       </View>
 
       {/* 2 Location Cards: GYM vs HOME */}
@@ -80,7 +83,7 @@ export function Step4YourStyle() {
         >
           <LocationCard
             isSelected={selectedStyle === "gym"}
-            icon={<GymDumbbellIcon color="#FB923C" />}
+            icon={(color) => <GymDumbbellIcon color={color} />}
             title="GYM"
             subtitle="Full equipment access"
           />
@@ -93,7 +96,7 @@ export function Step4YourStyle() {
         >
           <LocationCard
             isSelected={selectedStyle === "home"}
-            icon={<HomeRoofIcon color="#C4B5FD" />}
+            icon={(color) => <HomeRoofIcon color={color} />}
             title="HOME"
             subtitle="Bodyweight & basics"
           />
@@ -102,7 +105,15 @@ export function Step4YourStyle() {
 
       {/* Workout Days / week Section */}
       <View style={styles.frequencySection}>
-        <Text style={styles.frequencyTitle}>Workout Days / week</Text>
+        <View style={styles.frequencyHeader}>
+          <View style={styles.frequencyTitleGroup}>
+            <View style={styles.iconChip}>
+              <CalendarDays size={15} color="#38BDF8" strokeWidth={2.1} />
+            </View>
+            <Text style={styles.frequencyTitle}>WORKOUT DAYS / WEEK</Text>
+          </View>
+          <Text style={styles.frequencyValue}>{selectedDays} / WEEK</Text>
+        </View>
 
         <View style={styles.daysGrid}>
           {DAY_ROWS.map((row, rowIndex) => (
@@ -147,73 +158,65 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.pageTitle,
-    color: "#22D3EE",
+    color: "#FFFFFF",
+  },
+  titleAccent: {
+    color: "#38BDF8",
   },
   locationGroup: {
     width: "100%",
-    gap: 16,
-    marginBottom: 36,
+    gap: 12,
+    marginBottom: 14,
   },
   frequencySection: {
     width: "100%",
-    marginBottom: 20,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: "rgba(56, 189, 248, 0.14)",
+    backgroundColor: "#111A25",
+    padding: 14,
+    marginBottom: 16,
+  },
+  frequencyHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  frequencyTitleGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  iconChip: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "rgba(56, 189, 248, 0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 10,
   },
   frequencyTitle: {
+    ...typography.overline,
+    fontSize: 11,
     color: "#E2E8F0",
-    fontSize: 16,
-    fontWeight: "500",
-    marginBottom: 16,
+  },
+  frequencyValue: {
+    ...typography.badge,
+    color: "#7DD3FC",
   },
   daysGrid: {
     width: "100%",
-    gap: 12,
+    gap: 10,
   },
   pillsRow: {
     width: "100%",
     flexDirection: "row",
     justifyContent: "space-between",
   },
-  dayPillActive: {
-    width: "100%",
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#3882F6",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  dayPillInactive: {
-    width: "100%",
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1.2,
-    borderColor: "rgba(255, 255, 255, 0.12)",
-    backgroundColor: "#11141C",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  dayTextActive: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "800",
-    letterSpacing: 1.2,
-  },
-  dayTextInactive: {
-    color: "#94A3B8",
-    fontSize: 13,
-    fontWeight: "800",
-    letterSpacing: 1.2,
-  },
   ctaContainer: {
     width: "100%",
-    marginTop: 10,
+    marginTop: 4,
     marginBottom: 16,
-  },
-  pressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.985 }],
   },
 });

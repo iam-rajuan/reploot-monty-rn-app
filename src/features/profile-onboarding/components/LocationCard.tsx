@@ -1,12 +1,16 @@
 import { LinearGradient } from "expo-linear-gradient";
+import { Check } from "lucide-react-native";
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/shared/components/typography";
-import { CheckCircleIcon } from "./CheckCircleIcon";
+import { typography } from "@/theme/typography";
+
+const ACCENT = "#38BDF8";
 
 export interface LocationCardProps {
   isSelected: boolean;
-  icon: React.ReactNode;
+  /** Renders the icon in the given colour. */
+  icon: (color: string) => React.ReactNode;
   title: string;
   subtitle: string;
 }
@@ -17,98 +21,106 @@ export const LocationCard = ({
   title,
   subtitle,
 }: LocationCardProps) => {
-  if (isSelected) {
-    return (
-      <LinearGradient
-        colors={["#6C5CFF", "#5FFFD7"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.cardActiveGradient}
-      >
-        <View style={styles.cardActiveInner}>
-          <View style={styles.iconSquare}>{icon}</View>
-          <View style={styles.locationTextGroup}>
-            <Text style={[styles.locationTitle, styles.locationTitleActive]}>
-              {title}
-            </Text>
-            <Text style={styles.locationSubtitle}>{subtitle}</Text>
-          </View>
-          <View style={styles.badgeContainer}>
-            <CheckCircleIcon color="#2DD4BF" />
-          </View>
-        </View>
-      </LinearGradient>
-    );
-  }
-
   return (
-    <View style={styles.cardInactive}>
-      <View style={styles.iconSquare}>{icon}</View>
-      <View style={styles.locationTextGroup}>
-        <Text style={styles.locationTitle}>{title}</Text>
-        <Text style={styles.locationSubtitle}>{subtitle}</Text>
+    <View style={[styles.card, isSelected && styles.cardSelected]}>
+      {isSelected ? (
+        <LinearGradient
+          colors={["rgba(56, 189, 248, 0.18)", "rgba(56, 189, 248, 0.02)"]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        />
+      ) : null}
+
+      {isSelected ? (
+        <LinearGradient
+          colors={["#38BDF8", "#0EA5E9", "#0284C7"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.iconBox}
+        >
+          {icon("#FFFFFF")}
+        </LinearGradient>
+      ) : (
+        <View style={[styles.iconBox, styles.iconBoxIdle]}>
+          {icon("#7DD3FC")}
+        </View>
+      )}
+
+      <View style={styles.textGroup}>
+        <Text style={[styles.title, isSelected && styles.titleSelected]}>
+          {title}
+        </Text>
+        <Text style={styles.subtitle}>{subtitle}</Text>
+      </View>
+
+      <View style={[styles.radio, isSelected && styles.radioSelected]}>
+        {isSelected ? (
+          <Check size={12} color="#04121C" strokeWidth={3.2} />
+        ) : null}
       </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  cardInactive: {
+  card: {
     width: "100%",
-    height: 94,
-    borderRadius: 24,
-    backgroundColor: "#11141C",
-    borderWidth: 1.4,
-    borderColor: "rgba(255, 255, 255, 0.08)",
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-  },
-  cardActiveGradient: {
-    width: "100%",
-    height: 94,
-    borderRadius: 24,
-    padding: 2,
-  },
-  cardActiveInner: {
-    flex: 1,
-    width: "100%",
-    backgroundColor: "#161D27",
+    height: 84,
     borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: "rgba(148, 163, 184, 0.12)",
+    backgroundColor: "#111A25",
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
+    overflow: "hidden",
   },
-  iconSquare: {
-    width: 60,
-    height: 60,
-    borderRadius: 18,
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
+  cardSelected: {
+    borderColor: ACCENT,
+  },
+  iconBox: {
+    width: 54,
+    height: 54,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 18,
+    marginRight: 14,
   },
-  locationTextGroup: {
+  iconBoxIdle: {
+    backgroundColor: "rgba(56, 189, 248, 0.10)",
+    borderWidth: 1,
+    borderColor: "rgba(56, 189, 248, 0.16)",
+  },
+  textGroup: {
     flex: 1,
   },
-  locationTitle: {
-    color: "#CBD5E1",
-    fontSize: 16,
-    fontWeight: "800",
+  title: {
+    ...typography.cardTitle,
     letterSpacing: 0.8,
-    marginBottom: 4,
+    color: "#CBD5E1",
   },
-  locationTitleActive: {
+  titleSelected: {
     color: "#FFFFFF",
-    fontWeight: "800",
   },
-  locationSubtitle: {
-    color: "#94A3B8",
-    fontSize: 13,
-    fontWeight: "400",
+  subtitle: {
+    ...typography.bodySmall,
+    color: "#7B8CA3",
+    marginTop: 2,
   },
-  badgeContainer: {
-    marginLeft: 8,
-    marginRight: 4,
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: "rgba(148, 163, 184, 0.3)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 10,
+  },
+  radioSelected: {
+    borderColor: ACCENT,
+    backgroundColor: ACCENT,
   },
 });

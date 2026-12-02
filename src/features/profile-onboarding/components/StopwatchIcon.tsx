@@ -1,8 +1,8 @@
 import React from "react";
 import Svg, { Circle, Path } from "react-native-svg";
 
-export function StopwatchIcon() {
-  const strokeColor = "#95A3F9";
+export function StopwatchIcon({ color = "#95A3F9" }: { color?: string }) {
+  const strokeColor = color;
   return (
     <Svg width={25} height={25} viewBox="0 0 24 24" fill="none">
       <Circle cx="12" cy="13.5" r="7.5" stroke={strokeColor} strokeWidth="2" />

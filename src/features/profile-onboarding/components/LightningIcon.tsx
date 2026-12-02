@@ -1,8 +1,8 @@
 import React from "react";
 import Svg, { Path } from "react-native-svg";
 
-export function LightningIcon() {
-  const fillColor = "#F9A873";
+export function LightningIcon({ color = "#F9A873" }: { color?: string }) {
+  const fillColor = color;
   return (
     <Svg width={24} height={24} viewBox="0 0 24 24" fill={fillColor}>
       <Path

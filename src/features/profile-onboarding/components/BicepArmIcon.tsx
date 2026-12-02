@@ -1,8 +1,8 @@
 import React from "react";
 import Svg, { Path } from "react-native-svg";
 
-export function BicepArmIcon() {
-  const fillColor = "#F38D68";
+export function BicepArmIcon({ color = "#F38D68" }: { color?: string }) {
+  const fillColor = color;
   return (
     <Svg width={25} height={25} viewBox="0 0 24 24" fill={fillColor}>
       <Path

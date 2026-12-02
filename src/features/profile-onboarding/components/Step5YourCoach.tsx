@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { Check } from "lucide-react-native";
 import { Text } from "@/shared/components/typography";
 import Svg, {
   Circle,
@@ -25,44 +26,6 @@ import { typography } from "@/theme/typography";
 
 const brainAsset = require("../../../../assets/profile-setup/ai-brain-neural.jpg");
 
-function GoldSparkleCluster() {
-  return (
-    <Svg width={32} height={32} viewBox="0 0 32 32" fill="none">
-      <Path
-        d="M12 2C12 7 15 10 20 10C15 10 12 13 12 18C12 13 9 10 4 10C9 10 12 7 12 2Z"
-        fill="#FFB68C"
-        opacity="0.85"
-      />
-      <Path
-        d="M22 14C22 17 24 19 27 19C24 19 22 21 22 24C22 21 20 19 17 19C20 19 22 17 22 14Z"
-        fill="#F59E0B"
-        opacity="0.7"
-      />
-    </Svg>
-  );
-}
-function CyanStatusSparkles() {
-  return (
-    <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
-      <Path
-        d="M10 2C10 6 13 8.5 17 8.5C13 8.5 10 11 10 15C10 11 7 8.5 3 8.5C7 8.5 10 6 10 2Z"
-        fill="#2DD4BF"
-      />
-      <Path
-        d="M18 13C18 15 19.5 16.5 21.5 16.5C19.5 16.5 18 18 18 20C18 18 16.5 16.5 14.5 16.5C16.5 16.5 18 15 18 13Z"
-        fill="#2DD4BF"
-        opacity="0.8"
-      />
-    </Svg>
-  );
-}
-function HeaderZapIcon() {
-  return (
-    <Svg width={22} height={26} viewBox="0 0 24 24" fill="#71717A">
-      <Path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-    </Svg>
-  );
-}
 function BrainOrbitIcon() {
   return (
     <Svg
@@ -162,10 +125,18 @@ export function Step5YourCoach() {
             ? statusMessages[3]
             : statusMessages[4];
 
+  const pct = Math.min(progress, 100);
+  const center = chamberSize / 2;
+  const ringRadius = center - 4;
+  const circumference = 2 * Math.PI * ringRadius;
+  const imageSize = chamberSize - 26;
+
   return (
     <View style={styles.container}>
       <View style={styles.hero}>
-        <Text style={styles.title}>YOUR COACH</Text>
+        <Text style={styles.title}>
+          YOUR <Text style={styles.titleAccent}>COACH</Text>
+        </Text>
       </View>
 
       <View
@@ -174,47 +145,21 @@ export function Step5YourCoach() {
           { width: chamberSize, height: chamberSize },
         ]}
       >
-        <Svg
-          width={chamberSize}
-          height={chamberSize}
-          style={StyleSheet.absoluteFill}
-        >
-          <Defs>
-            <SvgGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0%" stopColor="#C084FC" stopOpacity="0.85" />
-              <Stop offset="40%" stopColor="#F472B6" stopOpacity="0.7" />
-              <Stop offset="80%" stopColor="#38BDF8" stopOpacity="0.8" />
-              <Stop offset="100%" stopColor="#2DD4BF" stopOpacity="0.9" />
-            </SvgGradient>
-          </Defs>
-          {/* Outer Ring */}
-          <Circle
-            cx={chamberSize / 2}
-            cy={chamberSize / 2}
-            r={chamberSize / 2 - 3}
-            stroke="url(#ringGrad)"
-            strokeWidth="2.5"
-            fill="none"
-          />
-          {/* Subtle Inner Faint Orbit */}
-          <Circle
-            cx={chamberSize / 2}
-            cy={chamberSize / 2}
-            r={chamberSize / 2 - 12}
-            stroke="rgba(255, 255, 255, 0.08)"
-            strokeWidth="1"
-            fill="none"
-          />
-        </Svg>
+        {/* Soft halo behind the chamber */}
+        <View
+          style={[
+            styles.halo,
+            { width: chamberSize, height: chamberSize, borderRadius: center },
+          ]}
+        />
 
-        {/* Brain Image in Masked Circular Chamber */}
         <View
           style={[
             styles.brainCircleMask,
             {
-              width: chamberSize - 20,
-              height: chamberSize - 20,
-              borderRadius: (chamberSize - 20) / 2,
+              width: imageSize,
+              height: imageSize,
+              borderRadius: imageSize / 2,
             },
           ]}
         >
@@ -223,34 +168,96 @@ export function Step5YourCoach() {
             style={styles.brainImage}
             resizeMode="cover"
           />
-        </View>
-
-        {/* Orbit Brain/Gear Badge on Top-Right */}
-        <View style={styles.orbitBadgeTopRight}>
-          <BrainOrbitIcon />
-        </View>
-
-        {/* Gold/Bronze Sparkles on Lower-Left */}
-        {/* <View style={styles.goldSparkleWrap}>
-          <GoldSparkleCluster />
-        </View> */}
-      </View>
-      <View style={styles.statusSection}>
-        <View style={styles.routineRow}>
-          <CyanStatusSparkles />
-          <Text style={styles.routineText}>BUILDING WORKOUT ROUTINE ...</Text>
-        </View>
-        <View style={styles.statusDivider} />
-        <Text style={styles.statusSubtitle}>{currentStatus}</Text>
-        <View style={styles.progressTrack}>
           <LinearGradient
-            colors={["#00f2fe", "#4facfe"]}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 1, y: 0.5 }}
-            style={[styles.progressFill, { width: `${progress}%` }]}
+            colors={["rgba(8, 12, 20, 0)", "rgba(8, 12, 20, 0.55)"]}
+            start={{ x: 0.5, y: 0.45 }}
+            end={{ x: 0.5, y: 1 }}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
           />
         </View>
+
+        {/* Progress ring: faint track + sky arc that fills with progress */}
+        <Svg
+          width={chamberSize}
+          height={chamberSize}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        >
+          <Defs>
+            <SvgGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0%" stopColor="#7DD3FC" />
+              <Stop offset="55%" stopColor="#38BDF8" />
+              <Stop offset="100%" stopColor="#0284C7" />
+            </SvgGradient>
+          </Defs>
+          <Circle
+            cx={center}
+            cy={center}
+            r={ringRadius}
+            stroke="rgba(56, 189, 248, 0.14)"
+            strokeWidth="4"
+            fill="none"
+          />
+          <Circle
+            cx={center}
+            cy={center}
+            r={ringRadius}
+            stroke="url(#ringGrad)"
+            strokeWidth="4"
+            strokeLinecap="round"
+            fill="none"
+            strokeDasharray={`${circumference} ${circumference}`}
+            strokeDashoffset={circumference * (1 - pct / 100)}
+            transform={`rotate(-90 ${center} ${center})`}
+          />
+        </Svg>
+
+        {/* Brain badge on the top-right of the ring */}
+        <LinearGradient
+          colors={["#38BDF8", "#0EA5E9", "#0284C7"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.orbitBadgeTopRight}
+        >
+          <BrainOrbitIcon />
+        </LinearGradient>
+
+        {/* Live percentage on the bottom of the ring */}
+        <View style={styles.percentPill}>
+          <Text style={styles.percentText}>{pct}%</Text>
+        </View>
       </View>
+
+      <View style={styles.statusSection}>
+        <View style={[styles.statusPill, isReady && styles.statusPillReady]}>
+          {isReady ? (
+            <View style={styles.readyDot}>
+              <Check size={10} color="#04121C" strokeWidth={3.4} />
+            </View>
+          ) : (
+            <View style={styles.liveDot} />
+          )}
+          <Text style={styles.routineText}>
+            {isReady ? "COACH READY" : "BUILDING WORKOUT ROUTINE"}
+          </Text>
+        </View>
+
+        <Text style={styles.statusSubtitle}>{currentStatus}</Text>
+
+        <View style={styles.progressRow}>
+          <View style={styles.progressTrack}>
+            <LinearGradient
+              colors={["#7DD3FC", "#38BDF8", "#0284C7"]}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={[styles.progressFill, { width: `${pct}%` }]}
+            />
+          </View>
+          <Text style={styles.progressValue}>{pct}%</Text>
+        </View>
+      </View>
+
       <OnboardingButton
         isFinalSlide
         text={isReady ? "ENTER REPLOOT ARENA" : "CALIBRATING AI COACH..."}
@@ -280,19 +287,27 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.pageTitle,
-    color: "#22D3EE",
+    color: "#FFFFFF",
+  },
+  titleAccent: {
+    color: "#38BDF8",
   },
   chamberContainer: {
     position: "relative",
     alignItems: "center",
     justifyContent: "center",
-    marginVertical: 14,
+    marginTop: 8,
+    marginBottom: 6,
+  },
+  halo: {
+    position: "absolute",
+    backgroundColor: "rgba(56, 189, 248, 0.06)",
   },
   brainCircleMask: {
     overflow: "hidden",
     backgroundColor: "#080A10",
-    alignItems: "center",
-    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(56, 189, 248, 0.2)",
   },
   brainImage: {
     width: "100%",
@@ -301,66 +316,96 @@ const styles = StyleSheet.create({
   orbitBadgeTopRight: {
     position: "absolute",
     top: 14,
-    right: 18,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#2E2D40",
-    borderWidth: 1.5,
-    borderColor: "rgba(255, 255, 255, 0.25)",
+    right: 14,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 3,
+    borderColor: "#0B111A",
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.5,
-    shadowRadius: 4,
-    elevation: 4,
   },
-  goldSparkleWrap: {
+  percentPill: {
     position: "absolute",
-    bottom: 2,
-    left: -8,
+    bottom: -12,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: "#111A25",
+    borderWidth: 1,
+    borderColor: "rgba(56, 189, 248, 0.4)",
+  },
+  percentText: {
+    ...typography.badge,
+    color: "#7DD3FC",
   },
   statusSection: {
     alignItems: "center",
     width: "100%",
-    marginTop: 18,
-    marginBottom: 24,
+    marginTop: 30,
+    marginBottom: 22,
   },
-  routineRow: {
+  statusPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: "rgba(56, 189, 248, 0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(56, 189, 248, 0.22)",
+    marginBottom: 12,
+  },
+  statusPillReady: {
+    backgroundColor: "rgba(56, 189, 248, 0.14)",
+    borderColor: "rgba(56, 189, 248, 0.5)",
+  },
+  liveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#38BDF8",
+  },
+  readyDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: "#38BDF8",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  routineText: {
+    ...typography.overline,
+    color: "#E0F2FE",
+  },
+  statusSubtitle: {
+    ...typography.body,
+    color: "#94A3B8",
+    textAlign: "center",
+    marginBottom: 14,
+  },
+  progressRow: {
+    width: "82%",
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    marginBottom: 16,
-  },
-  routineText: {
-    color: "#2DD4BF",
-    fontSize: 13,
-    fontWeight: "800",
-    letterSpacing: 1.2,
-  },
-  statusDivider: {
-    width: "60%",
-    height: 1,
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
-    marginBottom: 16,
-  },
-  statusSubtitle: {
-    color: "#94A3B8",
-    fontSize: 14,
-    fontWeight: "500",
-    marginBottom: 18,
-    textAlign: "center",
   },
   progressTrack: {
-    width: "75%",
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
+    flex: 1,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "rgba(148, 163, 184, 0.14)",
     overflow: "hidden",
   },
   progressFill: {
     height: "100%",
-    borderRadius: 2,
+    borderRadius: 3,
+  },
+  progressValue: {
+    ...typography.badge,
+    color: "#7DD3FC",
+    minWidth: 34,
+    textAlign: "right",
   },
 });

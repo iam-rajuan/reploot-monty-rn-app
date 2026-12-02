@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { Text } from "@/shared/components/typography";
+import { typography } from "@/theme/typography";
 
 interface VerticalWheelPickerProps {
   value: number;
@@ -195,17 +196,13 @@ export const VerticalWheelPicker = React.memo(function VerticalWheelPicker({
 
   return (
     <View style={[styles.container, { height: pickerHeight }]}>
-      {/* Top Viewfinder Divider Line */}
+      {/* Selection band behind the centred value, with the unit on the right */}
       <View
-        style={[styles.dividerLine, { top: itemHeight }]}
+        style={[styles.selectionBand, { top: itemHeight + 1, height: itemHeight - 2 }]}
         pointerEvents="none"
-      />
-
-      {/* Bottom Viewfinder Divider Line */}
-      <View
-        style={[styles.dividerLine, { top: itemHeight * 2 }]}
-        pointerEvents="none"
-      />
+      >
+        <Text style={styles.unitText}>{unit}</Text>
+      </View>
 
       <Animated.ScrollView
         ref={scrollViewRef}
@@ -254,13 +251,21 @@ const styles = StyleSheet.create({
     position: "relative",
     overflow: "hidden",
   },
-  dividerLine: {
+  selectionBand: {
     position: "absolute",
-    left: 12,
-    right: 12,
-    height: 1,
-    backgroundColor: "rgba(255, 255, 255, 0.12)",
-    zIndex: 5,
+    left: 0,
+    right: 0,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "rgba(56, 189, 248, 0.28)",
+    backgroundColor: "rgba(56, 189, 248, 0.08)",
+    alignItems: "flex-end",
+    justifyContent: "center",
+    paddingRight: 14,
+  },
+  unitText: {
+    ...typography.badge,
+    color: "#7DD3FC",
   },
   itemRow: {
     width: "100%",

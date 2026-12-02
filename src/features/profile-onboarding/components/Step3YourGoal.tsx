@@ -20,36 +20,36 @@ const GOAL_PAIRS: [GoalOption, GoalOption][] = [
     {
       id: "lose_weight",
       label: "LOSE WEIGHT",
-      icon: () => <ScaleBoxIcon />,
+      icon: (color) => <ScaleBoxIcon color={color} />,
     },
     {
       id: "build_muscle",
       label: "BUILD MUSCLE",
-      icon: () => <BicepArmIcon />,
+      icon: (color) => <BicepArmIcon color={color} />,
     },
   ],
   [
     {
       id: "stay_fit",
       label: "STAY FIT",
-      icon: () => <HeartShapeIcon />,
+      icon: (color) => <HeartShapeIcon color={color} />,
     },
     {
       id: "gain_strength",
       label: "GAIN STRENGTH",
-      icon: () => <LightningIcon />,
+      icon: (color) => <LightningIcon color={color} />,
     },
   ],
   [
     {
       id: "improve_endurance",
       label: "IMPROVE\nENDURANCE",
-      icon: () => <StopwatchIcon />,
+      icon: (color) => <StopwatchIcon color={color} />,
     },
     {
       id: "improve_flexibility",
       label: "IMPROVE\nFLEXIBILITY",
-      icon: () => <MeditationIcon />,
+      icon: (color) => <MeditationIcon color={color} />,
     },
   ],
 ];
@@ -61,11 +61,11 @@ export function Step3YourGoal() {
   const updateData = useProfileSetupStore((s) => s.updateData);
   const nextStep = useProfileSetupStore((s) => s.nextStep);
   const horizontalPadding = 20;
-  const cardGap = 14;
+  const cardGap = 12;
   const cardWidth = Math.floor(
     (screenWidth - horizontalPadding * 2 - cardGap) / 2,
   );
-  const cardHeight = Math.round(cardWidth * 0.8);
+  const cardHeight = Math.round(cardWidth * 0.78);
 
   const handleSelectGoal = useCallback(
     (goal: FitnessGoal) => {
@@ -84,7 +84,9 @@ export function Step3YourGoal() {
   return (
     <View style={styles.container}>
       <View style={styles.hero}>
-        <Text style={styles.title}>YOUR GOAL</Text>
+        <Text style={styles.title}>
+          YOUR <Text style={styles.titleAccent}>GOAL</Text>
+        </Text>
       </View>
       <View style={[styles.gridContainer, { width: cardWidth * 2 + cardGap }]}>
         {GOAL_PAIRS.map((pair, rowIndex) => (
@@ -127,14 +129,17 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.pageTitle,
-    color: "#22D3EE",
+    color: "#FFFFFF",
+  },
+  titleAccent: {
+    color: "#38BDF8",
   },
   gridContainer: {
-    marginBottom: 2,
+    marginBottom: 6,
   },
   row: {
     flexDirection: "row",
-    marginBottom: 10,
+    marginBottom: 12,
     justifyContent: "center",
   },
 });

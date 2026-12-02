@@ -1,8 +1,8 @@
 import React from "react";
 import Svg, { Circle, Rect } from "react-native-svg";
 
-export function ScaleBoxIcon() {
-  const strokeColor = "#C0A3D5";
+export function ScaleBoxIcon({ color = "#C0A3D5" }: { color?: string }) {
+  const strokeColor = color;
   return (
     <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
       <Rect
