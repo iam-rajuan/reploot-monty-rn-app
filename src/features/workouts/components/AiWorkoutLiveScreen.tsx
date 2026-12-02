@@ -281,6 +281,19 @@ export const AiWorkoutLiveScreen: React.FC<AiWorkoutLiveScreenProps> = ({
 
   const cleanExerciseTitle = currentExercise.title.replace(/\n/g, " ");
   const repsProgress = Math.min(100, Math.round((reps / targetReps) * 100));
+  const repsLeft = Math.max(0, targetReps - reps);
+  const extraReps = Math.max(0, reps - targetReps);
+  // One block per rep, 5 per row; very high targets fall back to a bar.
+  const PIPS_PER_ROW = 5;
+  const showPips = targetReps <= 25;
+  const pipRows = showPips
+    ? Array.from({ length: Math.ceil(targetReps / PIPS_PER_ROW) }, (_, r) =>
+        Array.from(
+          { length: Math.min(PIPS_PER_ROW, targetReps - r * PIPS_PER_ROW) },
+          (_, c) => r * PIPS_PER_ROW + c,
+        ),
+      )
+    : [];
 
   // Dynamic set breakdown
   const setsData = Array.from({ length: totalSets }, (_, i) => {
@@ -427,15 +440,51 @@ export const AiWorkoutLiveScreen: React.FC<AiWorkoutLiveScreenProps> = ({
               <Text style={styles.unitText}>/ {targetReps}</Text>
             </View>
 
-            <View style={styles.track}>
-              <LinearGradient
-                colors={["#6366F1", "#38BDF8"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={[styles.trackFill, { width: `${repsProgress}%` }]}
-              />
+            {showPips ? (
+              <View
+                style={styles.pipGrid}
+                accessible
+                accessibilityLabel={`${reps} of ${targetReps} reps done`}
+              >
+                {pipRows.map((row, r) => (
+                  <View key={r} style={styles.pipRow}>
+                    {row.map((i) => (
+                      <View
+                        key={i}
+                        style={[
+                          styles.pip,
+                          i < reps && styles.pipDone,
+                          i === reps && styles.pipNext,
+                        ]}
+                      />
+                    ))}
+                    {/* Keep a short last row aligned to the grid */}
+                    {Array.from({ length: PIPS_PER_ROW - row.length }, (_, k) => (
+                      <View key={`f${k}`} style={styles.pipFiller} />
+                    ))}
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <View style={styles.track}>
+                <LinearGradient
+                  colors={["#6366F1", "#38BDF8"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={[styles.trackFill, { width: `${repsProgress}%` }]}
+                />
+              </View>
+            )}
+
+            <View style={[styles.pill, styles.pillBottom, repsLeft === 0 && styles.pillDone]}>
+              <Text style={[styles.pillText, repsLeft === 0 && styles.pillTextDone]}>
+                {repsLeft > 0
+                  ? `${repsLeft} TO GO`
+                  : extraReps > 0
+                    ? `TARGET HIT · +${extraReps}`
+                    : "TARGET HIT"}
+              </Text>
             </View>
-            <Text style={styles.captionText}>{repsProgress}% of target</Text>
           </View>
 
           <View style={styles.statCard}>
@@ -480,7 +529,7 @@ export const AiWorkoutLiveScreen: React.FC<AiWorkoutLiveScreenProps> = ({
               </View>
             </View>
 
-            <View style={styles.pill}>
+            <View style={[styles.pill, styles.pillBottom]}>
               <Text style={styles.pillText}>
                 {accuracy >= 90 ? "OPTIMAL" : "STEADY"}
               </Text>
@@ -973,6 +1022,40 @@ const styles = StyleSheet.create({
   pillText: {
     ...typography.badge,
     color: ACCENT_SOFT,
+  },
+  pillBottom: {
+    marginTop: "auto",
+  },
+  pillDone: {
+    backgroundColor: "rgba(45,212,191,0.12)",
+    borderColor: "rgba(45,212,191,0.30)",
+  },
+  pillTextDone: {
+    color: "#2DD4BF",
+  },
+  pipGrid: {
+    gap: 5,
+  },
+  pipRow: {
+    flexDirection: "row",
+    gap: 5,
+  },
+  pip: {
+    flex: 1,
+    height: 10,
+    borderRadius: 3,
+    backgroundColor: "rgba(148,163,184,0.14)",
+  },
+  pipDone: {
+    backgroundColor: ACCENT,
+  },
+  pipNext: {
+    backgroundColor: "rgba(56,189,248,0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(56,189,248,0.55)",
+  },
+  pipFiller: {
+    flex: 1,
   },
   volumeTile: {
     marginTop: "auto",
