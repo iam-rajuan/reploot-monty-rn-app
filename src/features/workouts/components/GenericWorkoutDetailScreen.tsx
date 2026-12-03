@@ -94,6 +94,8 @@ interface WorkoutPaneProps {
   fallbackWorkout?: DynamicWorkoutPathDetail;
   showFullLibrary: boolean;
   bottomPadding: number;
+  /** Height of the floating action dock, so auto-scroll starts above it. */
+  dockHeight: number;
   onExercisePress: (exercise: WorkoutExerciseItem, pathId: string) => void;
   onReplace: (pathId: string, exerciseId: string) => void;
   onDelete: (pathId: string, exerciseId: string) => void;
@@ -111,6 +113,7 @@ const WorkoutPane = React.memo(function WorkoutPane({
   fallbackWorkout,
   showFullLibrary,
   bottomPadding,
+  dockHeight,
   onExercisePress,
   onReplace,
   onDelete,
@@ -200,11 +203,12 @@ const WorkoutPane = React.memo(function WorkoutPane({
         onReplaceExercise={handleReplace}
         onDeleteExercise={handleDelete}
         onReorderExercises={handleReorder}
+        autoscrollBottomInset={dockHeight}
         style={listStyle}
         ListHeaderComponent={header}
       />
     ),
-    [visibleExercises, showFullLibrary, handlePress, handleReplace, handleDelete, handleReorder, listStyle, header],
+    [visibleExercises, showFullLibrary, handlePress, handleReplace, handleDelete, handleReorder, dockHeight, listStyle, header],
   );
 
   return (
@@ -263,6 +267,7 @@ export const GenericWorkoutDetailScreen: React.FC<
   const isMission = params.source === "mission";
   const showFullLibrary = showFullExerciseLibrary || !isMission;
   const bottomPadding = bottomInset + 180;
+  const [dockHeight, setDockHeight] = useState(0);
 
   // Days that have a mounted list. The active day is always included.
   const [mounted, setMounted] = useState<string[]>(() => [activePathId]);
@@ -481,6 +486,7 @@ export const GenericWorkoutDetailScreen: React.FC<
             fallbackWorkout={propWorkout?.id === id ? propWorkout : undefined}
             showFullLibrary={showFullLibrary}
             bottomPadding={bottomPadding}
+            dockHeight={dockHeight}
             onExercisePress={handleExercisePress}
             onReplace={handleReplaceExercise}
             onDelete={handleDeleteExercise}
@@ -506,6 +512,10 @@ export const GenericWorkoutDetailScreen: React.FC<
           { paddingBottom: bottomInset + 8 },
         ]}
         pointerEvents="box-none"
+        onLayout={(e) => {
+          const h = Math.round(e.nativeEvent.layout.height);
+          setDockHeight((current) => (current === h ? current : h));
+        }}
       >
         {/* Soft fade gradient above the dock so scrolling cards dissolve seamlessly */}
         <LinearGradient

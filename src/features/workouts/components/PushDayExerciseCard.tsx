@@ -3,7 +3,6 @@ import { XpBadge } from "@/shared/components/ui/XpBadge";
 import * as Haptics from "expo-haptics";
 import { Image, ImageSource } from "expo-image";
 import { typography } from "@/theme/typography";
-import { XP_COLORS } from "@/theme/xp";
 
 const ACCENT = "#38BDF8";
 const ACCENT_SOFT = "#7DD3FC";
@@ -13,26 +12,35 @@ import {
   RefreshCw,
   Sparkles,
   Trash2,
-  Zap,
 } from "lucide-react-native";
 import React, {
   useCallback,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import DraggableFlatList, {
-  ScaleDecorator,
-  useNestableScrollContainerContext,
-  type RenderItemParams,
-} from "react-native-draggable-flatlist";
+import {
+  Gesture,
+  GestureDetector,
+  ScrollView as GHScrollView,
+} from "react-native-gesture-handler";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, {
-  useAnimatedReaction,
+  measure,
+  scrollTo,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
   useAnimatedStyle,
+  useFrameCallback,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import {
   Platform,
   Pressable,
@@ -49,89 +57,52 @@ import { WorkoutExerciseItem } from "../data/workoutPathDetailData";
 
 const ITEM_GAP = 12;
 const SECTION_DIVIDER_HEIGHT = 48;
-const SECTION_CROSSING_OFFSET = SECTION_DIVIDER_HEIGHT - ITEM_GAP;
-/** Fixed card height keeps every cell identical, so drag maths never needs measuring. */
+/** Fixed card height keeps every slot identical, so drag maths never needs measuring. */
 const CARD_HEIGHT = 88;
-const DRAG_SPRING = { damping: 26, stiffness: 420, mass: 0.45 };
 const EMPTY_IDS: string[] = [];
-const REGULAR_SECTION_ID = "__regular-exercises-section__";
 
-type ExerciseListEntry =
-  | PushDayExercise
-  | WorkoutExerciseItem
-  | { id: typeof REGULAR_SECTION_ID; type: "section" };
+/* ---------------------------------------------------------------------------
+ * Sortable list geometry
+ * ------------------------------------------------------------------------ */
 
-const REGULAR_SECTION_ENTRY = {
-  id: REGULAR_SECTION_ID,
-  type: "section",
-} as const;
+/** One card plus the gap below it. */
+const SLOT = CARD_HEIGHT + ITEM_GAP;
+/** The first 8 cards are the "AI RECOMMENDED" picks. */
+const AI_PICKS = 8;
+/** Extra room the fixed "REGULAR EXERCISES" divider adds between slot 7 and 8. */
+const DIVIDER_EXTRA = SECTION_DIVIDER_HEIGHT - ITEM_GAP;
+/** Hold time before a card lifts. Moving earlier scrolls or swipes instead. */
+const LONG_PRESS_MS = 280;
+/** Distance from the visible top/bottom edge where auto-scroll kicks in. */
+const AUTOSCROLL_ZONE = 88;
+/** Auto-scroll speed at the very edge, in px per 60 fps frame. */
+const AUTOSCROLL_MAX_SPEED = 13;
+const LIFT_SCALE = 1.03;
+const SHIFT_SPRING = { damping: 28, stiffness: 340, mass: 0.6 };
+const DROP_SPRING = { damping: 26, stiffness: 300, mass: 0.7, overshootClamping: true };
 
-const isSectionEntry = (
-  entry: ExerciseListEntry,
-): entry is typeof REGULAR_SECTION_ENTRY => entry.id === REGULAR_SECTION_ID;
+const AnimatedScrollView = Animated.createAnimatedComponent(GHScrollView);
 
-interface SectionBoundaryDecoratorProps {
-  index: number;
-  animationValues: any;
-  children: React.ReactNode;
-}
-
-const SectionBoundaryDecorator = ({
-  index,
-  animationValues,
-  children,
-}: SectionBoundaryDecoratorProps) => {
-  const animatedStyle = useAnimatedStyle(() => {
-    if (!animationValues) {
-      return { transform: [{ translateY: 0 }] };
-    }
-
-    const activeIndex = animationValues.activeIndexAnim.value;
-    const destinationIndex = animationValues.spacerIndexAnim.value;
-    let boundaryOffset = 0;
-
-    if (index === 7 && activeIndex >= 9 && destinationIndex <= 7) {
-      boundaryOffset = SECTION_CROSSING_OFFSET;
-    } else if (index === 9 && activeIndex <= 7 && destinationIndex >= 9) {
-      boundaryOffset = -SECTION_CROSSING_OFFSET;
-    }
-
-    return {
-      // Keep this directly coupled to the drag position. Starting a new timing
-      // animation for every spacer update makes the boundary trail the finger.
-      transform: [{ translateY: boundaryOffset }],
-    };
-  }, [animationValues, index]);
-
-  return <Animated.View style={animatedStyle}>{children}</Animated.View>;
+/** Top of a slot inside the card area; slots after the AI picks sit below the divider. */
+const slotTop = (slot: number, sectioned: boolean) => {
+  "worklet";
+  return slot * SLOT + (sectioned && slot >= AI_PICKS ? DIVIDER_EXTRA : 0);
 };
 
-const StationarySectionHeader = ({
-  animationValues,
-}: {
-  animationValues: any;
-}) => {
-  const animatedStyle = useAnimatedStyle(() => {
-    if (!animationValues) return { transform: [{ translateY: 0 }] };
-
-    const activeIndex = animationValues.activeIndexAnim.value;
-    const destinationIndex = animationValues.spacerIndexAnim.value;
-    let counterOffset = 0;
-
-    if (activeIndex <= 7 && destinationIndex >= 9) {
-      counterOffset = animationValues.activeCellSize.value;
-    } else if (activeIndex >= 9 && destinationIndex <= 7) {
-      counterOffset = -animationValues.activeCellSize.value;
+/** Slot whose centre is closest to a card drawn at `top`. */
+const slotAt = (top: number, count: number, sectioned: boolean) => {
+  "worklet";
+  const center = top + CARD_HEIGHT / 2;
+  let best = 0;
+  let bestDist = Number.MAX_VALUE;
+  for (let slot = 0; slot < count; slot++) {
+    const dist = Math.abs(slotTop(slot, sectioned) + CARD_HEIGHT / 2 - center);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = slot;
     }
-
-    return {
-      // This spacer is invisible, so a spring only adds UI-thread work and
-      // delays the visible cards from reaching their destination.
-      transform: [{ translateY: counterOffset }],
-    };
-  }, [animationValues]);
-
-  return <Animated.View style={[styles.sectionSpacer, animatedStyle]} />;
+  }
+  return best;
 };
 
 export interface PushDayExerciseCardProps {
@@ -176,8 +147,6 @@ export const PushDayExerciseCard: React.FC<PushDayExerciseCardProps> =
       testID,
     }) => {
       const hasActions = Boolean(onReplace || onDelete);
-      const nestableContext = useNestableScrollContainerContext();
-      const scrollableRef = nestableContext?.scrollableRef;
       const xpReward = exercise?.xp ?? "+40 XP";
       const actionDrawerWidth = (onReplace ? 68 : 0) + (onDelete ? 68 : 0) + 8;
 
@@ -350,7 +319,6 @@ export const PushDayExerciseCard: React.FC<PushDayExerciseCardProps> =
         <ReanimatedSwipeable
           ref={swipeableRef}
           enabled={hasActions && !isDragging}
-          simultaneousWithExternalGesture={scrollableRef}
           friction={1}
           rightThreshold={40}
           dragOffsetFromRightEdge={12}
@@ -426,7 +394,6 @@ export const PushDayExerciseCard: React.FC<PushDayExerciseCardProps> =
       );
     },
   );
-
 export interface PushDayExerciseListProps {
   exercises: (PushDayExercise | WorkoutExerciseItem)[];
   completedExerciseIds?: string[];
@@ -435,8 +402,13 @@ export interface PushDayExerciseListProps {
   onReplaceExercise?: (exerciseId: string) => void;
   onDeleteExercise?: (exerciseId: string) => void;
   onReorderExercises?: (orderedExerciseIds: string[]) => void;
-  /** @deprecated Drag state remains on the UI thread to avoid screen re-renders. */
+  /** Called when a card lifts (true) and after it has settled (false). */
   onDragStateChange?: (isDragging: boolean) => void;
+  /**
+   * Height of anything floating over the bottom of the list (e.g. an action
+   * dock). Auto-scroll starts just above it instead of underneath it.
+   */
+  autoscrollBottomInset?: number;
   style?: StyleProp<ViewStyle>;
   ListHeaderComponent?: React.ReactElement | null;
   ListFooterComponent?: React.ReactElement | null;
@@ -450,43 +422,59 @@ interface RowHandlers {
   onReplaceExercise?: (exerciseId: string) => void;
   onDeleteExercise?: (exerciseId: string) => void;
   activeSwipeCloser: (() => void) | null;
+  /** True from lift until shortly after the drop: the release is not a tap. */
+  suppressPress: boolean;
+}
+
+/** UI-thread drag state shared by every row of one list. */
+interface SortState {
+  /** id → slot. Updated live while a card is dragged. */
+  positions: SharedValue<Record<string, number>>;
+  /** id of the lifted card, or null. */
+  activeId: SharedValue<string | null>;
+  /** True while the dropped card springs into its slot. */
+  dropping: SharedValue<boolean>;
+  /** Top of the lifted card inside the card area. */
+  dragTop: SharedValue<number>;
+  sectioned: SharedValue<boolean>;
+  makeGesture: (id: string) => ReturnType<typeof Gesture.Pan>;
 }
 
 interface ExerciseRowProps {
   item: ListExercise;
-  index: number;
+  slot: number;
   displayIndex: number;
   isCompleted: boolean;
-  isActive: boolean;
   canReplace: boolean;
   canDelete: boolean;
-  drag: () => void;
   handlersRef: React.MutableRefObject<RowHandlers>;
-  animationValues: any;
+  sort: SortState;
 }
 
 const ExerciseRow = React.memo(
   ({
     item,
-    index,
+    slot,
     displayIndex,
     isCompleted,
-    isActive,
     canReplace,
     canDelete,
-    drag,
     handlersRef,
-    animationValues,
+    sort,
   }: ExerciseRowProps) => {
+    const { positions, activeId, dropping, dragTop, sectioned, makeGesture } = sort;
+    const id = item.id;
+
     const handlePress = useCallback(() => {
+      if (handlersRef.current.suppressPress) return;
       handlersRef.current.onExercisePress?.(item);
     }, [handlersRef, item]);
     const handleReplace = useCallback(() => {
-      handlersRef.current.onReplaceExercise?.(item.id);
-    }, [handlersRef, item.id]);
+      handlersRef.current.onReplaceExercise?.(id);
+    }, [handlersRef, id]);
     const handleDelete = useCallback(() => {
-      handlersRef.current.onDeleteExercise?.(item.id);
-    }, [handlersRef, item.id]);
+      handlersRef.current.onDeleteExercise?.(id);
+    }, [handlersRef, id]);
     const closeOtherRow = useCallback(() => {
       handlersRef.current.activeSwipeCloser?.();
     }, [handlersRef]);
@@ -499,50 +487,63 @@ const ExerciseRow = React.memo(
     const handleSwipeClose = useCallback(() => {
       handlersRef.current.activeSwipeCloser = null;
     }, [handlersRef]);
-    const handleLongPress = useCallback(() => {
-      handlersRef.current.activeSwipeCloser?.();
-      if (Platform.OS !== "web") {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-      }
-      drag();
-    }, [drag, handlersRef]);
 
-    const card = (
-      <ScaleDecorator activeScale={1.02}>
-        <PushDayExerciseCard
-          exercise={item}
-          index={String(displayIndex).padStart(2, "0")}
-          isCompleted={isCompleted}
-          style={isActive ? styles.draggingCard : undefined}
-          isDragging={isActive}
-          onSwipeStart={closeOtherRow}
-          onSwipeOpen={handleSwipeOpen}
-          onSwipeClose={handleSwipeClose}
-          onPress={handlePress}
-          onLongPress={handleLongPress}
-          onReplace={canReplace ? handleReplace : undefined}
-          onDelete={canDelete ? handleDelete : undefined}
-        />
-      </ScaleDecorator>
+    const gesture = useMemo(() => makeGesture(id), [makeGesture, id]);
+
+    const animatedStyle = useAnimatedStyle(() => {
+      const isActive = activeId.value === id;
+      const target = slotTop(positions.value[id] ?? slot, sectioned.value);
+      return {
+        zIndex: isActive ? 10 : 1,
+        transform: [
+          { translateY: isActive ? dragTop.value : withSpring(target, SHIFT_SPRING) },
+          {
+            scale: withTiming(isActive && !dropping.value ? LIFT_SCALE : 1, {
+              duration: 160,
+            }),
+          },
+        ],
+        opacity: withTiming(isActive && !dropping.value ? 0.97 : 1, { duration: 160 }),
+      };
+    }, [id, slot]);
+
+    return (
+      <GestureDetector gesture={gesture}>
+        <Animated.View style={[styles.sortableRow, animatedStyle]}>
+          <PushDayExerciseCard
+            exercise={item}
+            index={String(displayIndex).padStart(2, "0")}
+            isCompleted={isCompleted}
+            onSwipeStart={closeOtherRow}
+            onSwipeOpen={handleSwipeOpen}
+            onSwipeClose={handleSwipeClose}
+            onPress={handlePress}
+            onReplace={canReplace ? handleReplace : undefined}
+            onDelete={canDelete ? handleDelete : undefined}
+          />
+        </Animated.View>
+      </GestureDetector>
     );
-
-    if (index === 7 || index === 9) {
-      return (
-        <SectionBoundaryDecorator index={index} animationValues={animationValues}>
-          {card}
-        </SectionBoundaryDecorator>
-      );
-    }
-    return card;
   },
 );
 
-/** Stable separator: an inline component would remount every separator on each render. */
-const ExerciseSeparator = ({ leadingItem }: { leadingItem?: ExerciseListEntry }) =>
-  leadingItem?.id === REGULAR_SECTION_ID ? null : <View style={styles.itemSeparator} />;
+const orderKey = (list: ListExercise[]) => list.map((exercise) => exercise.id).join("|");
 
-const exerciseKey = (entry: ExerciseListEntry) => entry.id;
-
+/**
+ * Exercise list with press-and-hold reordering.
+ *
+ * Every card has the same height, so each card is absolutely positioned in a
+ * numbered slot and the whole drag runs on the UI thread:
+ *  - the drag gesture only activates after a still hold (Pan +
+ *    activateAfterLongPress), so moving earlier scrolls or swipes instead and
+ *    nothing races between threads;
+ *  - `onFinalize` always drops the card into a slot, so a cancelled gesture
+ *    can never leave a card stuck in the air;
+ *  - the "REGULAR EXERCISES" divider is fixed; cards flow around it;
+ *  - auto-scroll runs per frame on the UI thread and starts above any
+ *    floating dock (`autoscrollBottomInset`);
+ *  - the new order is saved only after the drop animation has finished.
+ */
 export const PushDayExerciseList: React.FC<PushDayExerciseListProps> = ({
   exercises,
   completedExerciseIds: propCompletedIds,
@@ -551,19 +552,20 @@ export const PushDayExerciseList: React.FC<PushDayExerciseListProps> = ({
   onReplaceExercise,
   onDeleteExercise,
   onReorderExercises,
+  onDragStateChange,
+  autoscrollBottomInset = 0,
   style,
   ListHeaderComponent,
   ListFooterComponent,
 }) => {
-  const handlersRef = useRef<RowHandlers>({ activeSwipeCloser: null });
+  const handlersRef = useRef<RowHandlers>({ activeSwipeCloser: null, suppressPress: false });
   handlersRef.current.onExercisePress = onExercisePress;
   handlersRef.current.onReplaceExercise = onReplaceExercise;
   handlersRef.current.onDeleteExercise = onDeleteExercise;
   const reorderRef = useRef(onReorderExercises);
   reorderRef.current = onReorderExercises;
-
-  const [headerHeight, setHeaderHeight] = useState(0);
-  const [dragAnimationValues, setDragAnimationValues] = useState<any>(null);
+  const dragStateRef = useRef(onDragStateChange);
+  dragStateRef.current = onDragStateChange;
 
   // Keep a local copy so a drop shows instantly; resync during render (no extra paint).
   const [sourceExercises, setSourceExercises] = useState(exercises);
@@ -572,6 +574,8 @@ export const PushDayExerciseList: React.FC<PushDayExerciseListProps> = ({
     setSourceExercises(exercises);
     setDisplayExercises(exercises);
   }
+  const displayRef = useRef(displayExercises);
+  displayRef.current = displayExercises;
 
   const reduxCompletedIds = useAppSelector(
     (state) => state.workout?.completedExerciseIds ?? EMPTY_IDS,
@@ -579,169 +583,282 @@ export const PushDayExerciseList: React.FC<PushDayExerciseListProps> = ({
   const completedIds = propCompletedIds ?? reduxCompletedIds;
   const completedIdSet = useMemo(() => new Set(completedIds), [completedIds]);
 
-  const hasSections = showRecommendationSections && displayExercises.length > 8;
-  const aiCount = showRecommendationSections
-    ? Math.min(8, displayExercises.length)
-    : 0;
-  const regularCount = Math.max(0, displayExercises.length - 8);
+  const count = displayExercises.length;
+  const hasSections = showRecommendationSections && count > AI_PICKS;
+  const aiCount = showRecommendationSections ? Math.min(AI_PICKS, count) : 0;
+  const regularCount = Math.max(0, count - AI_PICKS);
+  const areaHeight = count > 0 ? slotTop(count - 1, hasSections) + CARD_HEIGHT : 0;
 
-  const listEntries = useMemo<ExerciseListEntry[]>(
-    () =>
-      hasSections
-        ? [
-            ...displayExercises.slice(0, 8),
-            REGULAR_SECTION_ENTRY,
-            ...displayExercises.slice(8),
-          ]
-        : displayExercises,
-    [displayExercises, hasSections],
+  /* ---- UI-thread state ---------------------------------------------- */
+  const scrollRef = useAnimatedRef<any>();
+  const positions = useSharedValue<Record<string, number>>(
+    Object.fromEntries(displayExercises.map((exercise, i) => [exercise.id, i])),
+  );
+  const activeId = useSharedValue<string | null>(null);
+  const dropping = useSharedValue(false);
+  const dragTop = useSharedValue(0);
+  const startTop = useSharedValue(0);
+  const startScroll = useSharedValue(0);
+  const translation = useSharedValue(0);
+  const fingerY = useSharedValue(-1);
+  const scrollY = useSharedValue(0);
+  const viewportTop = useSharedValue(0);
+  const viewportHeight = useSharedValue(0);
+  const contentHeight = useSharedValue(0);
+  const countSV = useSharedValue(count);
+  const sectioned = useSharedValue(hasSections);
+  const bottomInsetSV = useSharedValue(autoscrollBottomInset);
+
+  // Slots follow the list order. On a normal drop they already match, so
+  // nothing moves; after a delete/replace the remaining cards glide into place.
+  const order = orderKey(displayExercises);
+  useLayoutEffect(() => {
+    positions.value = Object.fromEntries(
+      displayRef.current.map((exercise, i) => [exercise.id, i]),
+    );
+    countSV.value = displayRef.current.length;
+  }, [order, positions, countSV]);
+  useLayoutEffect(() => {
+    sectioned.value = hasSections;
+  }, [hasSections, sectioned]);
+  useLayoutEffect(() => {
+    bottomInsetSV.value = autoscrollBottomInset;
+  }, [autoscrollBottomInset, bottomInsetSV]);
+
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      scrollY.value = event.contentOffset.y;
+    },
+  });
+
+  /* ---- JS-side callbacks -------------------------------------------- */
+  // Normal scrolling is locked while a card is lifted (auto-scroll still works).
+  const [isDragging, setIsDragging] = useState(false);
+
+  const handleLift = useCallback(() => {
+    handlersRef.current.suppressPress = true;
+    setIsDragging(true);
+    handlersRef.current.activeSwipeCloser?.();
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    }
+    dragStateRef.current?.(true);
+  }, []);
+
+  const handleSlotChange = useCallback(() => {
+    if (Platform.OS !== "web") Haptics.selectionAsync().catch(() => {});
+  }, []);
+
+  const handleSettled = useCallback((orderedIds: string[]) => {
+    setIsDragging(false);
+    dragStateRef.current?.(false);
+    // The finger-up that ended the drag must not open the exercise.
+    setTimeout(() => {
+      handlersRef.current.suppressPress = false;
+    }, 120);
+    const current = displayRef.current;
+    if (orderedIds.join("|") === orderKey(current)) return;
+    const byId = new Map(current.map((exercise) => [exercise.id, exercise]));
+    const ordered = orderedIds
+      .map((id) => byId.get(id))
+      .filter((exercise): exercise is ListExercise => Boolean(exercise));
+    if (ordered.length !== current.length) return;
+    setDisplayExercises(ordered);
+    reorderRef.current?.(orderedIds);
+  }, []);
+
+  /* ---- Drag worklets -------------------------------------------------- */
+  // Recomputes the lifted card position and pushes neighbours out of its way.
+  const followFinger = useCallback(() => {
+    "worklet";
+    const id = activeId.value;
+    if (id === null || dropping.value) return;
+    const lastTop = slotTop(countSV.value - 1, sectioned.value);
+    const rawTop = startTop.value + translation.value + (scrollY.value - startScroll.value);
+    dragTop.value = Math.min(
+      Math.max(rawTop, -CARD_HEIGHT * 0.5),
+      lastTop + CARD_HEIGHT * 0.5,
+    );
+
+    const from = positions.value[id];
+    const to = slotAt(dragTop.value, countSV.value, sectioned.value);
+    if (from === undefined || to === from) return;
+    const next: Record<string, number> = {};
+    const current = positions.value;
+    for (const key in current) {
+      const slot = current[key];
+      if (key === id) next[key] = to;
+      else if (from < to && slot > from && slot <= to) next[key] = slot - 1;
+      else if (from > to && slot >= to && slot < from) next[key] = slot + 1;
+      else next[key] = slot;
+    }
+    positions.value = next;
+    scheduleOnRN(handleSlotChange);
+  }, [activeId, dropping, countSV, sectioned, startTop, translation, scrollY, startScroll, dragTop, positions, handleSlotChange]);
+
+  const autoScroll = useFrameCallback((frame) => {
+    if (activeId.value === null || dropping.value || fingerY.value < 0) return;
+    const y = fingerY.value;
+    const bottomEdge = viewportHeight.value - bottomInsetSV.value;
+    let speed = 0;
+    if (y < AUTOSCROLL_ZONE) {
+      speed = -AUTOSCROLL_MAX_SPEED * Math.min(1, 1 - y / AUTOSCROLL_ZONE);
+    } else if (y > bottomEdge - AUTOSCROLL_ZONE) {
+      speed =
+        AUTOSCROLL_MAX_SPEED *
+        Math.min(1, (y - (bottomEdge - AUTOSCROLL_ZONE)) / AUTOSCROLL_ZONE);
+    }
+    if (speed === 0) return;
+    const step = speed * Math.min(2, (frame.timeSincePreviousFrame ?? 16.7) / 16.7);
+    const maxScroll = Math.max(0, contentHeight.value - viewportHeight.value);
+    const next = Math.min(Math.max(scrollY.value + step, 0), maxScroll);
+    if (Math.abs(next - scrollY.value) < 0.5) return;
+    scrollTo(scrollRef, 0, next, false);
+    scrollY.value = next;
+    followFinger();
+  }, false);
+
+  const autoScrollRef = useRef(autoScroll);
+  autoScrollRef.current = autoScroll;
+  const setAutoScroll = useCallback(
+    (active: boolean) => autoScrollRef.current.setActive(active),
+    [],
   );
 
-  // Cards have a fixed height, so the divider position is exact without measuring.
-  const regularHeaderTop =
-    hasSections && headerHeight
-      ? headerHeight + 8 * CARD_HEIGHT + 7 * ITEM_GAP
-      : 0;
+  // Springs the lifted card into its slot, then hands the order to JS.
+  const drop = useCallback(() => {
+    "worklet";
+    const id = activeId.value;
+    if (id === null || dropping.value) return;
+    dropping.value = true;
+    fingerY.value = -1;
+    scheduleOnRN(setAutoScroll, false);
+    const target = slotTop(positions.value[id] ?? 0, sectioned.value);
+    dragTop.value = withSpring(target, DROP_SPRING, () => {
+      const current = positions.value;
+      const orderedIds = Object.keys(current).sort((a, b) => current[a] - current[b]);
+      activeId.value = null;
+      dropping.value = false;
+      scheduleOnRN(handleSettled, orderedIds);
+    });
+  }, [activeId, dropping, fingerY, setAutoScroll, positions, sectioned, dragTop, handleSettled]);
 
-  useAnimatedReaction(
-    () => {
-      if (!dragAnimationValues || regularHeaderTop <= 0) return -1;
-      const activeIndex = dragAnimationValues.activeIndexAnim.value;
-      if (activeIndex < 0) return -1;
+  const makeGesture = useCallback(
+    (id: string) =>
+      Gesture.Pan()
+        .activateAfterLongPress(LONG_PRESS_MS)
+        .onStart(() => {
+          // One card at a time; ignore a second finger or a lift mid-drop.
+          if (activeId.value !== null) return;
+          const slot = positions.value[id];
+          if (slot === undefined) return;
+          const layout = measure(scrollRef);
+          if (layout) {
+            viewportTop.value = layout.pageY;
+            viewportHeight.value = layout.height;
+          }
+          startTop.value = slotTop(slot, sectioned.value);
+          dragTop.value = startTop.value;
+          startScroll.value = scrollY.value;
+          translation.value = 0;
+          fingerY.value = -1;
+          activeId.value = id;
+          scheduleOnRN(handleLift);
+          scheduleOnRN(setAutoScroll, true);
+        })
+        .onUpdate((event) => {
+          if (activeId.value !== id || dropping.value) return;
+          translation.value = event.translationY;
+          fingerY.value = event.absoluteY - viewportTop.value;
+          followFinger();
+        })
+        // Runs for every ending — release, cancel or interruption — so a card
+        // can never stay lifted.
+        .onFinalize(() => {
+          if (activeId.value !== id) return;
+          drop();
+        }),
+    [activeId, positions, scrollRef, viewportTop, viewportHeight, sectioned, startTop, dragTop, startScroll, scrollY, translation, fingerY, dropping, handleLift, setAutoScroll, followFinger, drop],
+  );
 
-      const cardCenter =
-        dragAnimationValues.hoverOffset.value +
-        dragAnimationValues.activeCellSize.value / 2;
-      const dividerEnd = regularHeaderTop + SECTION_DIVIDER_HEIGHT;
-      if (cardCenter < regularHeaderTop || cardCenter > dividerEnd) return -1;
-
-      return cardCenter < regularHeaderTop + SECTION_DIVIDER_HEIGHT / 2 ? 7 : 9;
-    },
-    (snapIndex) => {
-      if (snapIndex < 0 || !dragAnimationValues) return;
-      dragAnimationValues.spacerIndexAnim.value = snapIndex;
-      dragAnimationValues.placeholderOffset.value =
-        snapIndex === 9
-          ? regularHeaderTop + SECTION_DIVIDER_HEIGHT
-          : regularHeaderTop - CARD_HEIGHT;
-    },
-    [dragAnimationValues, regularHeaderTop],
+  const sort = useMemo<SortState>(
+    () => ({ positions, activeId, dropping, dragTop, sectioned, makeGesture }),
+    [positions, activeId, dropping, dragTop, sectioned, makeGesture],
   );
 
   const canReplace = Boolean(onReplaceExercise);
   const canDelete = Boolean(onDeleteExercise);
 
-  const renderItem = useCallback(
-    ({ item, drag, isActive, getIndex }: RenderItemParams<ExerciseListEntry>) => {
-      if (isSectionEntry(item)) {
-        return <StationarySectionHeader animationValues={dragAnimationValues} />;
-      }
-      const index = getIndex() ?? 0;
-      return (
-        <ExerciseRow
-          item={item}
-          index={index}
-          displayIndex={hasSections && index > 8 ? index : index + 1}
-          isCompleted={completedIdSet.has(item.id)}
-          isActive={isActive}
-          canReplace={canReplace}
-          canDelete={canDelete}
-          drag={drag}
-          handlersRef={handlersRef}
-          animationValues={dragAnimationValues}
-        />
-      );
+  const handleViewportLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      viewportHeight.value = e.nativeEvent.layout.height;
     },
-    [canDelete, canReplace, completedIdSet, dragAnimationValues, hasSections],
+    [viewportHeight],
   );
-
-  const handleHeaderLayout = useCallback((e: LayoutChangeEvent) => {
-    const h = e.nativeEvent.layout.height;
-    if (h > 0) {
-      setHeaderHeight((current) => (Math.abs(h - current) > 1 ? h : current));
-    }
-  }, []);
-
-  const handleDragBegin = useCallback(() => {
-    handlersRef.current.activeSwipeCloser?.();
-  }, []);
-
-  const handleDragEnd = useCallback(
-    ({ data, from, to }: { data: ExerciseListEntry[]; from: number; to: number }) => {
-      if (from === to) return;
-      const ordered = data.filter(
-        (entry): entry is ListExercise => !isSectionEntry(entry),
-      );
-      setDisplayExercises(ordered);
-      // Let the drop animation finish before the store update re-renders the screen.
-      requestAnimationFrame(() => {
-        reorderRef.current?.(ordered.map((exercise) => exercise.id));
-      });
+  const handleContentSize = useCallback(
+    (_w: number, h: number) => {
+      contentHeight.value = h;
     },
-    [],
-  );
-
-  const handleAnimValInit = useCallback((values: any) => {
-    setDragAnimationValues((current: any) => current ?? values);
-  }, []);
-
-  const header = (
-    <View style={styles.listHeader} onLayout={handleHeaderLayout}>
-      {ListHeaderComponent}
-      {showRecommendationSections && aiCount > 0 ? (
-        <View style={styles.recommendationHeader}>
-          <View style={styles.recommendationHeaderLead}>
-            <View style={styles.recommendationIcon}>
-              <Sparkles size={14} color={ACCENT} strokeWidth={2.4} />
-            </View>
-            <Text style={styles.recommendationTitle}>AI RECOMMENDED</Text>
-          </View>
-          <View style={styles.countPill}>
-            <Text style={styles.countPillText}>{aiCount} PICKS</Text>
-          </View>
-        </View>
-      ) : null}
-
-      {regularHeaderTop > 0 ? (
-        <View
-          style={[styles.regularHeader, { top: regularHeaderTop }]}
-          pointerEvents="none"
-        >
-          <Text style={styles.regularTitle}>REGULAR EXERCISES</Text>
-          <View style={styles.regularRule} />
-          <Text style={styles.recommendationCount}>{regularCount} MORE</Text>
-        </View>
-      ) : null}
-    </View>
+    [contentHeight],
   );
 
   return (
-    <DraggableFlatList
-      data={listEntries}
-      extraData={listEntries}
-      keyExtractor={exerciseKey}
-      // A small vertical threshold lets horizontal swipes and plain scrolls win.
-      activationDistance={14}
-      dragItemOverflow
-      autoscrollThreshold={90}
-      autoscrollSpeed={120}
-      animationConfig={DRAG_SPRING}
-      onAnimValInit={handleAnimValInit}
-      initialNumToRender={6}
-      maxToRenderPerBatch={4}
-      updateCellsBatchingPeriod={40}
-      windowSize={9}
-      // Bound the list to the screen; without this the wrapper grows to its
-      // content height and the last cards end up below the screen edge.
-      containerStyle={styles.listContainer}
+    <AnimatedScrollView
+      ref={scrollRef}
+      onScroll={scrollHandler}
+      scrollEventThrottle={16}
+      onLayout={handleViewportLayout}
+      onContentSizeChange={handleContentSize}
+      scrollEnabled={!isDragging}
+      style={styles.listContainer}
       contentContainerStyle={[styles.exerciseList, style]}
-      ItemSeparatorComponent={ExerciseSeparator}
-      ListHeaderComponent={header}
-      ListFooterComponent={ListFooterComponent}
-      onDragBegin={handleDragBegin}
-      onDragEnd={handleDragEnd}
-      renderItem={renderItem}
-    />
+    >
+      <View style={styles.listHeader}>
+        {ListHeaderComponent}
+        {showRecommendationSections && aiCount > 0 ? (
+          <View style={styles.recommendationHeader}>
+            <View style={styles.recommendationHeaderLead}>
+              <View style={styles.recommendationIcon}>
+                <Sparkles size={14} color={ACCENT} strokeWidth={2.4} />
+              </View>
+              <Text style={styles.recommendationTitle}>AI RECOMMENDED</Text>
+            </View>
+            <View style={styles.countPill}>
+              <Text style={styles.countPillText}>{aiCount} PICKS</Text>
+            </View>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={{ height: areaHeight }}>
+        {hasSections ? (
+          <View
+            style={[styles.regularHeader, { top: AI_PICKS * SLOT - ITEM_GAP }]}
+            pointerEvents="none"
+          >
+            <Text style={styles.regularTitle}>REGULAR EXERCISES</Text>
+            <View style={styles.regularRule} />
+            <Text style={styles.recommendationCount}>{regularCount} MORE</Text>
+          </View>
+        ) : null}
+
+        {displayExercises.map((item, i) => (
+          <ExerciseRow
+            key={item.id}
+            item={item}
+            slot={i}
+            displayIndex={i + 1}
+            isCompleted={completedIdSet.has(item.id)}
+            canReplace={canReplace}
+            canDelete={canDelete}
+            handlersRef={handlersRef}
+            sort={sort}
+          />
+        ))}
+      </View>
+
+      {ListFooterComponent}
+    </AnimatedScrollView>
   );
 };
 
@@ -759,8 +876,12 @@ const styles = StyleSheet.create({
   listHeader: {
     position: "relative",
   },
-  itemSeparator: {
-    height: ITEM_GAP,
+  sortableRow: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: CARD_HEIGHT,
   },
   recommendationHeader: {
     minHeight: 34,
@@ -803,9 +924,6 @@ const styles = StyleSheet.create({
     gap: 10,
     zIndex: 100,
     elevation: 10,
-  },
-  sectionSpacer: {
-    height: SECTION_CROSSING_OFFSET,
   },
   regularTitle: {
     ...typography.badge,
@@ -993,9 +1111,6 @@ const styles = StyleSheet.create({
   restingActionContainer: {
     alignItems: "center",
     justifyContent: "center",
-  },
-  draggingCard: {
-    opacity: 0.95,
   },
   playButton: {
     width: 34,
