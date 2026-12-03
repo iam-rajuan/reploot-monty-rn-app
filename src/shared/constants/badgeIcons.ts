@@ -10,6 +10,7 @@ export const BADGE_ICONS = {
   arm: require("../../../assets/badges/arm.png"),
   salad: require("../../../assets/badges/salad.png"),
   ribbon: require("../../../assets/badges/ribbon.png"),
+  lifter: require("../../../assets/badges/lifter.png"),
   trophy: require("../../../assets/badges/trophy.png"),
 } as const;
 

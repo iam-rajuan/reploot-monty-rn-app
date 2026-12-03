@@ -39,6 +39,7 @@ export type BadgeIconType =
   | "arm"
   | "salad"
   | "ribbon"
+  | "lifter"
   | "trophy";
 
 export interface Achievement {

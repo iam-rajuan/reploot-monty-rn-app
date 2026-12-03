@@ -41,6 +41,7 @@ const BADGE_ICONS: Record<BadgeItem["type"], number> = {
   arm: require("../assets/badges/arm.png"),
   salad: require("../assets/badges/salad.png"),
   ribbon: require("../assets/badges/ribbon.png"),
+  lifter: require("../assets/badges/lifter.png"),
   trophy: require("../assets/badges/trophy.png"),
 };
 
@@ -61,6 +62,7 @@ interface BadgeItem {
     | "arm"
     | "salad"
     | "ribbon"
+    | "lifter"
     | "trophy";
   glowColor: string;
   /** Present while the badge is still locked. */
@@ -109,8 +111,8 @@ const BADGES: BadgeItem[] = [
   {
     id: "7",
     name: "16 Workouts",
-    type: "ribbon",
-    glowColor: "rgba(234, 179, 8, 0.25)",
+    type: "lifter",
+    glowColor: "rgba(249, 115, 22, 0.3)",
   },
   {
     id: "8",
